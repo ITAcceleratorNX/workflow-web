@@ -20,7 +20,7 @@ export const SITE_DESCRIPTION =
   "создание заявок, назначение исполнителей, контроль сроков и бронирование переговорных.";
 
 /** Публичные страницы, которые можно индексировать. Остальное — кабинеты после входа. */
-export const PUBLIC_PATHS = ["/", "/login", "/register", "/privacy"] as const;
+export const PUBLIC_PATHS = ["/", "/download", "/login", "/register", "/privacy"] as const;
 
 /** Разделы кабинетов: поиску в них делать нечего, без входа там только редирект. */
 export const PRIVATE_PATH_PREFIXES = [
