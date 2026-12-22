@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRoleRequestDetail } from "@/hooks/use-role-request-detail";
 import api from "@/lib/api";
+import { reloadReleasedRequest } from "@/lib/released-request";
 import type { RequestGroup } from "@/stores/useRequestStore";
 import { formatServiceCategoryDisplayName } from "@/constants/requests";
 import { useToast } from "@/hooks/use-toast";
@@ -38,6 +39,13 @@ export function useExecutorRequestDetail() {
     const response = await api.get(`/request-groups/${id}`);
     setRequest(response.data);
   }, [id, setRequest]);
+
+  /** Подзаявка отдана: показать, что осталось в заявке, или вернуться в список. */
+  const refreshAfterRelease = useCallback(async () => {
+    const released = await reloadReleasedRequest<RequestGroup>(() => api.get(`/request-groups/${id}`));
+    if (released) setRequest(released);
+    else handleClose();
+  }, [id, setRequest, handleClose]);
 
   const handleStartTask = useCallback(
     async (taskId: string) => {
@@ -119,16 +127,6 @@ export function useExecutorRequestDetail() {
         category_id: selectedCategoryId,
         patch_code: 1,
       });
-      const categoryName = formatServiceCategoryDisplayName(
-        categories.find((c) => c.id === selectedCategoryId)?.name
-      );
-      toast({
-        title: "Подзаявка перенаправлена",
-        description: `Подзаявка успешно перенаправлена руководителям категории "${categoryName}"`,
-        variant: "success",
-      });
-      handleCloseRedirectModal();
-      await refreshRequest();
     } catch (err: unknown) {
       console.error("Ошибка при перенаправлении:", err);
       setRedirectError("Не удалось перенаправить подзаявку");
@@ -137,10 +135,21 @@ export function useExecutorRequestDetail() {
         description: "Не удалось перенаправить подзаявку",
         variant: "error",
       });
+      return;
     } finally {
       setIsRedirecting(false);
     }
-  }, [selectedRequestForRedirect, selectedCategoryId, categories, handleCloseRedirectModal, refreshRequest, toast]);
+    const categoryName = formatServiceCategoryDisplayName(
+      categories.find((c) => c.id === selectedCategoryId)?.name
+    );
+    toast({
+      title: "Подзаявка перенаправлена",
+      description: `Подзаявка успешно перенаправлена руководителям категории "${categoryName}"`,
+      variant: "success",
+    });
+    handleCloseRedirectModal();
+    await refreshAfterRelease();
+  }, [selectedRequestForRedirect, selectedCategoryId, categories, handleCloseRedirectModal, refreshAfterRelease, toast]);
 
   const handleRejectSubRequest = useCallback((subRequest: any) => {
     setSelectedSubRequestForReject(subRequest);
@@ -209,21 +218,22 @@ export function useExecutorRequestDetail() {
           request_id: selectedSubRequestForReject.id,
           reason,
         });
-        await refreshRequest();
-        closeRejectSubRequestModal();
-        toast({
-          title: "Подзаявка отклонена",
-          description: "Подзаявка успешно отклонена и возвращена в очередь назначения",
-          variant: "success",
-        });
       } catch (err: unknown) {
         console.error("Ошибка при отклонении заявки:", err);
         setRejectError("Не удалось отклонить подзаявку");
+        return;
       } finally {
         setIsRejecting(false);
       }
+      closeRejectSubRequestModal();
+      toast({
+        title: "Подзаявка отклонена",
+        description: "Подзаявка успешно отклонена и возвращена в очередь назначения",
+        variant: "success",
+      });
+      await refreshAfterRelease();
     },
-    [selectedSubRequestForReject, refreshRequest, closeRejectSubRequestModal, toast]
+    [selectedSubRequestForReject, refreshAfterRelease, closeRejectSubRequestModal, toast]
   );
 
   return {

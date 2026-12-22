@@ -5,9 +5,11 @@ import { isAdministrativeRequestGroup } from "@/constants/requests";
 import {
   canRateWork,
   canClientRespond,
+  canCommentRequest,
   canConfirmWork,
   canDeleteRequests,
   canRejectRequest,
+  headCannotManage,
 } from "@/lib/request-permissions";
 import type { RequestGroup, SubRequest } from "@/lib/types/request";
 
@@ -176,7 +178,7 @@ export function getRequestActions(params: GetActionsParams): ActionItem[] {
   if (onOpenComments) {
     actions.push({
       icon: "chat-bubble-outline",
-      label: "Комментировать",
+      label: canCommentRequest(userRole, params.userId, request) ? "Комментировать" : "Комментарии",
       onClick: onOpenComments,
       variant: "default",
     });
@@ -291,7 +293,7 @@ export function getRequestActions(params: GetActionsParams): ActionItem[] {
     }
   }
 
-  if (userRole === "department-head" && isSub && subRequest) {
+  if (userRole === "department-head" && isSub && subRequest && !headCannotManage(userRole, request)) {
     if (
       isAdministrative &&
       onStaffStartGroup &&

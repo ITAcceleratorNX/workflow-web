@@ -54,6 +54,7 @@ import {
   isStaffCompletableSubRequest,
   type RequestUserRole,
 } from "@/lib/request-action-config";
+import { canCommentRequest } from "@/lib/request-permissions";
 import {
   formatServiceCategoryDisplayName,
   getStatusLabel,
@@ -1168,6 +1169,11 @@ export function RequestDetails({
         currentUserId={user?.id ?? null}
         isDesktop={isDesktop}
         variant={isDesktop ? "admin" : "default"}
+        readOnlyReason={
+          canCommentRequest(userRoleProp, user?.id, selectedRequest)
+            ? null
+            : "Заявку ведёт Администратор — комментарии доступны только для чтения"
+        }
       />
 
 

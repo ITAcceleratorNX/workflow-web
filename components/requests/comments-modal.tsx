@@ -14,6 +14,8 @@ interface CommentsModalProps {
   currentUserId?: number | null;
   isDesktop?: boolean;
   variant?: "default" | "admin";
+  /** Почему писать нельзя: комментарии только читаются, вместо поля ввода — эта подпись. */
+  readOnlyReason?: string | null;
 }
 
 export const CommentsModal: React.FC<CommentsModalProps> = ({
@@ -23,6 +25,7 @@ export const CommentsModal: React.FC<CommentsModalProps> = ({
   currentUserId = null,
   isDesktop = false,
   variant = "default",
+  readOnlyReason = null,
 }) => {
   const { user } = useAuthStore();
   const {
@@ -121,7 +124,7 @@ export const CommentsModal: React.FC<CommentsModalProps> = ({
         ) : (
           <CommentList
             comments={comments[requestId || 0] || []}
-            currentUserId={currentUserId}
+            currentUserId={readOnlyReason ? null : currentUserId}
             onEdit={handleEdit}
             onDelete={handleDelete}
             variant={listVariant === "dark" ? "dark" : undefined}
@@ -129,32 +132,36 @@ export const CommentsModal: React.FC<CommentsModalProps> = ({
         )}
       </div>
       <div className="p-4 pt-3 border-t border-border bg-surface pb-[env(safe-area-inset-bottom,0px)]">
-        <div className="flex flex-col gap-3">
-          <textarea
-            value={comment}
-            onChange={(e) => setComment(e.target.value)}
-            onKeyPress={handleKeyPress}
-            onInput={handleInput}
-            placeholder="Написать комментарий..."
-            className="w-full min-h-[44px] max-h-[120px] p-3 rounded-xl text-sm bg-surface-muted border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent resize-none"
-            style={{
-              height: "auto",
-              minHeight: "44px",
-              maxHeight: "120px",
-            }}
-          />
-          <div className="flex justify-center">
-            <button
-              type="button"
-              onClick={() => handleSend(requestId)}
-              disabled={!comment.trim()}
-              className="px-6 py-3 rounded-xl bg-primary hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed text-primary-foreground font-medium transition-colors inline-flex items-center justify-center gap-2"
-            >
-              <Send className="w-5 h-5" />
-              Отправить
-            </button>
+        {readOnlyReason ? (
+          <p className="py-2 text-center text-sm text-muted-foreground">{readOnlyReason}</p>
+        ) : (
+          <div className="flex flex-col gap-3">
+            <textarea
+              value={comment}
+              onChange={(e) => setComment(e.target.value)}
+              onKeyPress={handleKeyPress}
+              onInput={handleInput}
+              placeholder="Написать комментарий..."
+              className="w-full min-h-[44px] max-h-[120px] p-3 rounded-xl text-sm bg-surface-muted border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent resize-none"
+              style={{
+                height: "auto",
+                minHeight: "44px",
+                maxHeight: "120px",
+              }}
+            />
+            <div className="flex justify-center">
+              <button
+                type="button"
+                onClick={() => handleSend(requestId)}
+                disabled={!comment.trim()}
+                className="px-6 py-3 rounded-xl bg-primary hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed text-primary-foreground font-medium transition-colors inline-flex items-center justify-center gap-2"
+              >
+                <Send className="w-5 h-5" />
+                Отправить
+              </button>
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </>
   );

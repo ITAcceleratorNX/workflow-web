@@ -22,6 +22,23 @@ export function canRejectRequest(role: string | null | undefined, request: Rejec
   return role === "admin-worker" && request.status === "in_progress" && !request.taken_by_admin_id;
 }
 
+/** Заявку ведёт Администратор: Офис-менеджер её видит, но не назначает, не берёт в работу и не завершает. */
+export function headCannotManage(
+  role: string | null | undefined,
+  request: { taken_by_admin_id?: number | null },
+): boolean {
+  return role === "department-head" && request.taken_by_admin_id != null;
+}
+
+/** Комментарии к такой заявке Офис-менеджер только читает; к своей — пишет, как любой автор. */
+export function canCommentRequest(
+  role: string | null | undefined,
+  userId: number | null | undefined,
+  request: { taken_by_admin_id?: number | null; client_id?: number | null },
+): boolean {
+  return !headCannotManage(role, request) || (userId != null && Number(request.client_id) === Number(userId));
+}
+
 export function isRejectedRequest(request: { status: string }): boolean {
   return request.status === "rejected";
 }
