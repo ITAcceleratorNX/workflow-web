@@ -1,4 +1,4 @@
-/** Fallback news items — synced with workflow-mobile/constants/news.ts */
+/** News of the guest demo mode — synced with workflow-mobile/constants/news.ts */
 export interface NewsItem {
   id: string;
   tag: string;

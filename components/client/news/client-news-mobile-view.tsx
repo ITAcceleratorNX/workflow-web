@@ -7,6 +7,7 @@ import type { NewsSurveysTab } from "@/components/client/news/client-news-view";
 import { NewsSectionTabs } from "@/components/news/news-section-tabs";
 import { SurveyList } from "@/components/surveys/survey-list";
 import { NewsListItem } from "@/components/news/news-list-item";
+import { NewsLoadError } from "@/components/news/news-load-error";
 import { NewsReactionsRow } from "@/components/news/news-reactions-row";
 import { ScreenHeader } from "@/components/ui/screen-header";
 import {
@@ -34,7 +35,8 @@ function NewsFeed({
   filterDate,
   setFilterDate,
   filteredItems,
-  loading,
+  listState,
+  reload,
   patchNewsEngagement,
 }: UseClientNewsPageResult) {
   const router = useRouter();
@@ -64,11 +66,13 @@ function NewsFeed({
         </div>
       </div>
 
-      {loading ? (
+      {listState === "loading" ? (
         <div className="flex flex-col items-center justify-center py-12 gap-3">
           <Loader2 className="h-10 w-10 animate-spin text-[#F35713]" />
           <p className="text-base text-[#8E8E93]">Загрузка...</p>
         </div>
+      ) : listState === "error" ? (
+        <NewsLoadError className="py-12" onRetry={() => void reload()} />
       ) : filteredItems.length === 0 ? (
         <div className="py-12 text-center text-base text-[#8E8E93]">Нет новостей</div>
       ) : (

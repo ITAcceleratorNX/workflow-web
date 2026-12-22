@@ -8,7 +8,7 @@ import { useClientHomeNews } from "@/hooks/use-client-home-news";
 
 /** Desktop client cabinet tab — news, smart control, tasks. */
 export function ClientHomeDesktopCabinet() {
-  const { items, loading } = useClientHomeNews();
+  const { items, state, refreshNews } = useClientHomeNews();
 
   return (
     <div className="max-w-6xl mx-auto py-6 lg:py-8 client-desktop-dark space-y-8">
@@ -23,7 +23,7 @@ export function ClientHomeDesktopCabinet() {
         </Link>
       </div>
 
-      <ClientNewsCarousel items={items} loading={loading} variant="desktop" />
+      <ClientNewsCarousel items={items} state={state} onRetry={() => void refreshNews()} variant="desktop" />
 
       <section>
         <h2 className="text-xl font-bold text-white mb-4">Smart Control</h2>
