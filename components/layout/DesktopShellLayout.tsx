@@ -24,6 +24,8 @@ export interface DesktopShellLayoutProps {
   headerRole: string;
   profileHref: string;
   requestsPathForNotification: string;
+  /** С какой организацией идёт работа: плашка в шапке. */
+  organizationName?: string;
   shellClassName?: string;
 }
 
@@ -37,6 +39,7 @@ export function DesktopShellLayout({
   headerRole,
   profileHref,
   requestsPathForNotification,
+  organizationName,
   shellClassName,
 }: DesktopShellLayoutProps) {
   const router = useRouter();
@@ -71,7 +74,7 @@ export function DesktopShellLayout({
       <div
         className={cn(
           "flex-1 flex flex-col min-w-0 transition-[margin] duration-200 ease-in-out",
-          sidebarCollapsed ? "md:ml-[4.25rem]" : "md:ml-56 lg:ml-64"
+          sidebarCollapsed ? "md:ml-[4.25rem]" : "md:ml-60"
         )}
       >
         <Header
@@ -80,6 +83,7 @@ export function DesktopShellLayout({
           variant="dark"
           profileHref={profileHref}
           requestsPathForNotification={requestsPathForNotification}
+          organizationName={organizationName}
         />
         <div className="flex-1 flex min-h-0">
           <main className="flex-1 overflow-auto min-h-0 bg-[#1A1A1A] desktop-main-content">

@@ -1,0 +1,44 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { RequestFailure } from "@/lib/api-errors";
+import type { ApiResponse } from "@/lib/api-transport";
+
+interface Loaded<T> {
+  data: T | null;
+  /** Последняя загрузка не удалась; `data` — от прежней, если она была. */
+  failure: RequestFailure | null;
+  loading: boolean;
+}
+
+/**
+ * Данные экрана из одного запроса. `load` — useCallback: другой `load` — другие данные, прежние сразу исчезают, а
+ * опоздавший ответ на прежний запрос отбрасывается. `reload` оставляет данные на экране до новых.
+ */
+export function useLoaded<T>(load: (signal: AbortSignal) => Promise<ApiResponse<T>>) {
+  const [state, setState] = useState<Loaded<T>>({ data: null, failure: null, loading: true });
+  const request = useRef<AbortController | null>(null);
+
+  const start = useCallback(
+    async (keep: boolean) => {
+      request.current?.abort();
+      const controller = new AbortController();
+      request.current = controller;
+      setState(({ data }) => ({ data: keep ? data : null, failure: null, loading: true }));
+      const result = await load(controller.signal);
+      if (controller.signal.aborted) return;
+      setState(({ data }) =>
+        result.ok ? { data: result.data, failure: null, loading: false } : { data, failure: result, loading: false },
+      );
+    },
+    [load],
+  );
+
+  useEffect(() => {
+    void start(false);
+    return () => request.current?.abort();
+  }, [start]);
+
+  const reload = useCallback(() => void start(true), [start]);
+  return { ...state, reload };
+}

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import type { AdminManagerRole } from '@/constants/roles';
 import { ROLE_BASE_PATH } from '@/constants/roles';
+import { OrganizationsIcon } from '@/components/organizations/organizations-icon';
 
 export interface DesktopNavItemConfig {
   key: string;
@@ -68,6 +69,13 @@ const ADMIN_MANAGER_NAV_TEMPLATE: DesktopNavItemConfig[] = [
     icon: Settings,
     hideForDepartmentHead: true,
   },
+  {
+    key: 'organizations',
+    label: 'Организации',
+    href: '',
+    icon: OrganizationsIcon,
+    managerOnly: true,
+  },
   { key: 'profile', label: 'Профиль', href: '', icon: User },
 ];
 
@@ -87,6 +95,8 @@ function getAdminManagerNavHref(role: AdminManagerRole, key: string): string {
       return role === 'department-head' ? '/chat-bot' : `${base}/messages`;
     case 'management':
       return `${base}/management`;
+    case 'organizations':
+      return `${base}/organizations`;
     case 'profile':
       return role === 'department-head' ? `${base}/profile` : `${base}/profile`;
     default:

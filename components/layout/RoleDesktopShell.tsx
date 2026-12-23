@@ -20,7 +20,7 @@ export interface RoleDesktopShellProps {
 }
 
 export function RoleDesktopShell({ role, children, rightSlot }: RoleDesktopShellProps) {
-  const { user } = useAuthStore();
+  const { user, workspace } = useAuthStore();
   const sidebarItems = useAdminManagerDesktopSidebarNav(role);
 
   return (
@@ -31,6 +31,7 @@ export function RoleDesktopShell({ role, children, rightSlot }: RoleDesktopShell
       headerRole={getRoleLabel(user?.role)}
       profileHref={getRoleProfileHref(role)}
       requestsPathForNotification={getRoleRequestsNotificationPath(role)}
+      organizationName={workspace?.organizationName ?? user?.organization?.name}
       rightSlot={rightSlot}
     >
       {children}
