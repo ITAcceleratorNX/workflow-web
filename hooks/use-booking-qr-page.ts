@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { getPublicBooking, type MeetingRoomBooking } from "@/lib/api";
+import { getBooking, type MeetingRoomBooking } from "@/lib/api";
 import { useGuestDemoStore } from "@/stores/useGuestDemoStore";
 
 function mapGuestBookingToApi(
@@ -53,7 +53,7 @@ export function useBookingQrPage() {
 
     let cancelled = false;
 
-    getPublicBooking(bookingId)
+    getBooking(bookingId)
       .then((response) => {
         if (!cancelled) setBooking(response.data);
       })
