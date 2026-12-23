@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { LogsViewer } from "@/components/logs-viewer";
-import { ROLE_TRANSLATIONS } from "@/constants/profile";
+import { getRoleLabel } from "@/constants/roles";
 import { useProfilePage } from "@/hooks/use-profile-page";
 import { TaskCalendarSettings } from "@/components/profile/task-calendar-settings";
 
@@ -261,7 +261,7 @@ export function ProfileDesktopSection() {
                   <div>
                     <Label className={sectionCl}>Роль</Label>
                     <p className="text-white font-medium mt-1">
-                      {ROLE_TRANSLATIONS[user.role] || user.role}
+                      {getRoleLabel(user.role)}
                     </p>
                   </div>
                   <div>

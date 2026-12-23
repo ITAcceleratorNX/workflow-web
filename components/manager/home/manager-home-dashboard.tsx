@@ -49,6 +49,7 @@ import {
   formatServiceCategoryDisplayName,
   formatServiceCategoryName,
 } from "@/constants/requests";
+import { getRoleLabel } from "@/constants/roles";
 import { useIsDesktop } from "@/hooks/use-media-query";
 import { useBottomNavUiStore } from "@/stores/bottom-nav-ui-store";
 import {NotificationsSidebar} from "@/components/notification/NotificationsSidebar";
@@ -101,14 +102,6 @@ import type { ManagerStatsRawItem } from "@/lib/manager-stats-api";
 import { calculateManagerHomeKpi, managerKpiRequestHrefs } from "@/lib/manager-period";
 import { exportManagerAnalytics } from "@/lib/manager-stats-export";
 import { listLoadError } from "@/lib/request-list-loading";
-
-const roleTranslations: Record<string, string> = {
-  client: "Клиент",
-  "admin-worker": "Администратор офиса",
-  "department-head": "Офис менеджер",
-  executor: "Испольнитель",
-  manager: "Руководитель"
-};
 
 type OfficeType = ApiOffice;
 
@@ -2943,7 +2936,7 @@ export default function ManagerDashboard({ standaloneManagement = false }: Manag
                               <SelectTrigger className={mgmtInputCl}><SelectValue placeholder="Выберите" /></SelectTrigger>
                               <SelectContent>
                                 {officeUsers.map((u) => (
-                                  <SelectItem key={u.id} value={u.id.toString()}>{u.full_name} — {roleTranslations[u.role] || u.role}</SelectItem>
+                                  <SelectItem key={u.id} value={u.id.toString()}>{u.full_name} — {getRoleLabel(u.role)}</SelectItem>
                                 ))}
                               </SelectContent>
                             </Select>
@@ -2954,7 +2947,7 @@ export default function ManagerDashboard({ standaloneManagement = false }: Manag
                               <SelectTrigger className={mgmtInputCl}><SelectValue placeholder="Роль" /></SelectTrigger>
                               <SelectContent>
                                 {["client", "admin-worker", "department-head", "executor", "manager"].map((r) => (
-                                  <SelectItem key={r} value={r}>{roleTranslations[r] || r}</SelectItem>
+                                  <SelectItem key={r} value={r}>{getRoleLabel(r)}</SelectItem>
                                 ))}
                               </SelectContent>
                             </Select>
@@ -3039,7 +3032,7 @@ export default function ManagerDashboard({ standaloneManagement = false }: Manag
                         <SelectContent>
                           <SelectItem value="all">Все роли</SelectItem>
                           <SelectItem value="client">Клиент</SelectItem>
-                          <SelectItem value="admin-worker">Администратор офиса</SelectItem>
+                          <SelectItem value="admin-worker">Администратор</SelectItem>
                           <SelectItem value="department-head">Офис менеджер</SelectItem>
                           <SelectItem value="executor">Исполнитель</SelectItem>
                           <SelectItem value="manager">Руководитель</SelectItem>
@@ -3063,7 +3056,7 @@ export default function ManagerDashboard({ standaloneManagement = false }: Manag
                         )}
                         {roleFilter && (
                           <Badge variant="secondary" className={`text-xs ${mgmtDark ? "bg-white/10 text-white border-0" : ""}`}>
-                            Роль: {roleTranslations[roleFilter] || roleFilter}
+                            Роль: {getRoleLabel(roleFilter)}
                             <button
                               onClick={() => setRoleFilter(null)}
                               className={`ml-1 ${mgmtDark ? "text-white/70 hover:text-white" : "text-gray-500 hover:text-gray-700"}`}
@@ -3122,7 +3115,7 @@ export default function ManagerDashboard({ standaloneManagement = false }: Manag
                             {["client", "admin-worker", "manager"]
                                 .map((role) => (
                                     <SelectItem key={role} value={role}>
-                                      {roleTranslations[role] || role}
+                                      {getRoleLabel(role)}
                                     </SelectItem>
                                 ))}
                           </SelectContent>
@@ -3179,7 +3172,7 @@ export default function ManagerDashboard({ standaloneManagement = false }: Manag
                                     <div className={`text-sm truncate ${mgmtMutedCl}`}>{user.phone}</div>
                                   )}
                                   <div className={`text-xs truncate ${mgmtMutedCl}`}>
-                                    {roleTranslations[user.role] || user.role} • {user.office?.name || "Офис не указан"}
+                                    {getRoleLabel(user.role)} • {user.office?.name || "Офис не указан"}
                                   </div>
                                 </div>
 

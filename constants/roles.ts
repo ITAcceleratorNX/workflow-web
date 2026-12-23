@@ -81,7 +81,7 @@ export function usesExecutorRequestCard(
   return role === 'executor';
 }
 
-/** Отображаемые названия ролей в desktop header. */
+/** Названия ролей во всём приложении. */
 export const ROLE_LABELS: Record<RequestGroupsRole, string> = {
   client: 'Клиент',
   'admin-worker': 'Администратор',

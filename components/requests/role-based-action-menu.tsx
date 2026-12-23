@@ -19,6 +19,7 @@ import {
   Share2
 } from "lucide-react"
 import {DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger} from "@/components/ui/dropdown-menu"
+import { getRoleLabel } from "@/constants/roles"
 import { getSubRequestDisplayId } from "@/lib/subRequestUtils"
 import { prefetchRequestShareLink, useRequestShare } from "@/hooks/use-request-share"
 import { RequestShareDialog } from "./request-share-dialog"
@@ -634,11 +635,7 @@ export function RoleBasedActionMenu({
             Выберите действие для заявки № {isSubRequest ? getSubRequestDisplayId(request, requestGroup?.id) : request.id}
           </p>
           <p className={`text-xs mt-1 font-medium ${isAdminDark ? "text-[#F35713]" : "text-[#114A65]"}`}>
-            {userRole === "client" && "Клиент"}
-            {userRole === "executor" && "Исполнитель"}
-            {userRole === "manager" && "Руководитель"}
-            {userRole === "department-head" && "Офис менеджер"}
-            {userRole === "admin-worker" && "Администратор офиса"}
+            {getRoleLabel(userRole)}
           </p>
         </div>
 

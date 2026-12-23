@@ -17,8 +17,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LogsViewer } from "@/components/logs-viewer";
-import { ROLE_TRANSLATIONS, ROLES_WITH_LOGS, type ProfileTab } from "@/constants/profile";
+import { ROLES_WITH_LOGS, type ProfileTab } from "@/constants/profile";
 import { MOBILE_BOTTOM_NAV_PADDING } from "@/constants/mobile-layout";
+import { getRoleLabel } from "@/constants/roles";
 import type { UseProfilePageResult } from "@/hooks/use-profile-page";
 import { ProfileTabs } from "./profile-tabs";
 
@@ -93,7 +94,7 @@ export function ProfileMobileView({
             <div>
               <p className="text-[22px] font-semibold text-white">{user.full_name || "—"}</p>
               <p className="text-[15px] text-[#8E8E93] mt-1">
-                {(role && ROLE_TRANSLATIONS[role]) || role || "—"}
+                {role ? getRoleLabel(role) : "—"}
               </p>
             </div>
 

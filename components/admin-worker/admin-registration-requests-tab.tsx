@@ -15,6 +15,7 @@ import {
   ManagementAlertDialogTitle,
 } from "@/components/layout/management-alert-dialog";
 import { formatServiceCategoryDisplayName } from "@/constants/requests";
+import { getRoleLabel } from "@/constants/roles";
 import { useToast } from "@/hooks/use-toast";
 import { formatRequestDate } from "@/lib/dateTimeUtils";
 import type { Office } from "@/lib/service-categories-api";
@@ -32,14 +33,6 @@ import {
   type RegistrationRequestItem,
 } from "@/lib/registration-requests-api";
 import { RegistrationRequestEditSheet } from "./registration-request-edit-sheet";
-
-const ROLE_LABELS: Record<string, string> = {
-  client: "Клиент",
-  "admin-worker": "Администратор офиса",
-  "department-head": "Офис менеджер",
-  executor: "Исполнитель",
-  manager: "Руководитель",
-};
 
 const REGISTRATION_STATUS_LABELS: Record<string, string> = {
   pending: "Ожидает",
@@ -343,7 +336,7 @@ export function AdminRegistrationRequestsTab({
               <p className="text-sm text-muted-foreground">Телефон: {req.phone}</p>
               <p className="text-sm text-muted-foreground">Офис: {req.office?.name ?? "—"}</p>
               <p className="text-sm text-muted-foreground">
-                Роль: {ROLE_LABELS[req.role] ?? req.role}
+                Роль: {getRoleLabel(req.role)}
               </p>
               {req.role === "client" ? (
                 <p className="text-sm text-muted-foreground">
