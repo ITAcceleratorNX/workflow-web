@@ -55,6 +55,38 @@ export interface NewOrganization {
   office_limit: number;
 }
 
+/** Что изменить в карточке: только то, что поменяли в форме. */
+export interface OrganizationChange {
+  name?: string;
+  office_limit?: number;
+}
+
+/** Сотрудник организации, которого можно назначить Администратором. */
+export interface AdministratorCandidate {
+  id: number;
+  full_name: string;
+  phone: string | null;
+}
+
+export interface CandidatesPage {
+  items: AdministratorCandidate[];
+  /** Сколько нашлось всего; больше `items` — поиск стоит уточнить. */
+  total: number;
+}
+
+/** Кто станет Администратором: сотрудник организации или новый человек. */
+export type NextAdministrator = { user_id: number } | { full_name: string; phone: string };
+
+/** Карточка после замены. Пароль есть, только если его выдали новому человеку. */
+export interface AppointedAdministrator extends OrganizationCard {
+  temporary_password?: string;
+}
+
+export interface IssuedPassword {
+  user_id: number;
+  temporary_password: string;
+}
+
 export interface CreatedOrganization extends OrganizationCard {
   /** Эту форму сервис уже выполнил: организация та же, а пароль второй раз не приходит. */
   repeated: boolean;

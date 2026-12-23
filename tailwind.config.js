@@ -157,6 +157,8 @@ module.exports = {
           "org-failed-soft": "hsl(var(--ui-org-failed-soft) / <alpha-value>)",
           "org-done": "hsl(var(--ui-org-done) / <alpha-value>)",
           "org-done-soft": "hsl(var(--ui-org-done-soft) / <alpha-value>)",
+          "org-block": "hsl(var(--ui-org-block) / <alpha-value>)",
+          "org-block-confirm": "hsl(var(--ui-org-block-confirm) / <alpha-value>)",
           "kpi-neutral": "hsl(var(--ui-kpi-neutral) / <alpha-value>)",
           "kpi-blue": "hsl(var(--ui-kpi-blue) / <alpha-value>)",
           "kpi-teal": "hsl(var(--ui-kpi-teal) / <alpha-value>)",

@@ -26,6 +26,9 @@ const buttonVariants = cva(
         "org-accent": "bg-ui-org-accent text-ui-fg font-semibold hover:brightness-110 focus-visible:ring-ui-fg/70",
         /** Secondary action next to it: «Отмена», «Все статусы». */
         "org-neutral": "border border-ui-fg/[0.08] bg-ui-raised text-ui-fg font-semibold hover:bg-ui-fg/[0.14] focus-visible:ring-ui-fg/70",
+        /** The same action in a confirmation window. */
+        "org-raised": "bg-ui-org-line text-ui-fg font-semibold hover:bg-ui-fg/20 focus-visible:ring-ui-fg/70",
+        "org-danger": "bg-ui-org-block text-ui-fg font-semibold hover:brightness-110 focus-visible:ring-ui-fg/70",
         "accent-outline": "border border-ui-accent text-ui-accent font-semibold hover:bg-ui-accent/10",
         // A secondary action next to the main one: «Назад», «Вернуться к вопросам» (Figma surveys).
         "neutral-outline": "border border-ui-fg/20 text-ui-fg font-semibold hover:bg-ui-fg/[0.06] focus-visible:ring-ui-fg/70",

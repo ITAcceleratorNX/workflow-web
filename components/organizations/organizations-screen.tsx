@@ -12,7 +12,7 @@ import { CreateOrganizationWindow } from "./create-organization-window";
 import { OrganizationPage, OrganizationPanel, PageState } from "./organization-page";
 import { OrganizationsTable } from "./organizations-table";
 import { OrganizationsToolbar } from "./organizations-toolbar";
-import { TemporaryPasswordWindow } from "./temporary-password-window";
+import { AccessOwner, TemporaryPasswordWindow } from "./temporary-password-window";
 
 /** «Организации»: вся платформа, какую бы организацию Руководитель ни выбрал для работы. */
 export function OrganizationsScreen() {
@@ -78,11 +78,12 @@ export function OrganizationsScreen() {
       {created ? (
         <TemporaryPasswordWindow
           title="Организация создана"
-          organizationName={created.name}
-          phone={created.admins[0]?.phone ?? null}
+          phone={created.admins[0]?.phone}
           password={created.temporary_password}
           onClose={openCreated}
-        />
+        >
+          <AccessOwner>{created.name}</AccessOwner>
+        </TemporaryPasswordWindow>
       ) : null}
     </OrganizationPage>
   );

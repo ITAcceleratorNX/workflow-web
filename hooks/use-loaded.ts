@@ -13,18 +13,19 @@ interface Loaded<T> {
 
 /**
  * Данные экрана из одного запроса. `load` — useCallback: другой `load` — другие данные, прежние сразу исчезают, а
- * опоздавший ответ на прежний запрос отбрасывается. `reload` оставляет данные на экране до новых.
+ * опоздавший ответ на прежний запрос отбрасывается. С `keep` прежние остаются до новых: так не мигает список под поиском.
+ * `reload` оставляет данные на экране до новых, `replace` ставит те, что вернуло действие.
  */
-export function useLoaded<T>(load: (signal: AbortSignal) => Promise<ApiResponse<T>>) {
+export function useLoaded<T>(load: (signal: AbortSignal) => Promise<ApiResponse<T>>, { keep = false } = {}) {
   const [state, setState] = useState<Loaded<T>>({ data: null, failure: null, loading: true });
   const request = useRef<AbortController | null>(null);
 
   const start = useCallback(
-    async (keep: boolean) => {
+    async (keepData: boolean) => {
       request.current?.abort();
       const controller = new AbortController();
       request.current = controller;
-      setState(({ data }) => ({ data: keep ? data : null, failure: null, loading: true }));
+      setState(({ data }) => ({ data: keepData ? data : null, failure: null, loading: true }));
       const result = await load(controller.signal);
       if (controller.signal.aborted) return;
       setState(({ data }) =>
@@ -35,10 +36,14 @@ export function useLoaded<T>(load: (signal: AbortSignal) => Promise<ApiResponse<
   );
 
   useEffect(() => {
-    void start(false);
+    void start(keep);
     return () => request.current?.abort();
-  }, [start]);
+  }, [start, keep]);
 
   const reload = useCallback(() => void start(true), [start]);
-  return { ...state, reload };
+  const replace = useCallback((data: T) => {
+    request.current?.abort();
+    setState({ data, failure: null, loading: false });
+  }, []);
+  return { ...state, reload, replace };
 }

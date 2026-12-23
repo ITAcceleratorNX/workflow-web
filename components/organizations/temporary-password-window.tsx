@@ -1,34 +1,45 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { OrganizationWindow, WindowActions, WindowNotice, WindowValue } from "./organization-window";
+import { Notice, OrganizationWindow, WindowActions, WindowValue } from "./organization-window";
 
 interface TemporaryPasswordWindowProps {
   title: string;
-  organizationName: string;
-  phone: string | null;
+  look?: "form" | "wide";
+  /** Название организации или кто стал Администратором. */
+  children: ReactNode;
+  phone: string | null | undefined;
   /** Есть только в памяти этого окна. undefined — сервис его уже показывал. */
   password: string | undefined;
+  warning?: string;
   onClose: () => void;
 }
 
 /** Доступ Администратора: телефон и временный пароль, который больше нигде не увидеть. */
-export function TemporaryPasswordWindow({ title, organizationName, phone, password, onClose }: TemporaryPasswordWindowProps) {
+export function TemporaryPasswordWindow({
+  title,
+  look,
+  children,
+  phone,
+  password,
+  warning = "Временный пароль показывается только один раз. Скопируйте его перед закрытием окна.",
+  onClose,
+}: TemporaryPasswordWindowProps) {
   return (
-    <OrganizationWindow title={title}>
-      <p className="break-words text-lg font-semibold leading-6">{organizationName}</p>
-      <WindowValue label="Телефон">{phone}</WindowValue>
+    <OrganizationWindow title={title} look={look}>
+      {children}
+      <WindowValue label="Телефон">{phone ?? "—"}</WindowValue>
       {password === undefined ? (
-        <WindowNotice tone="warning">
+        <Notice tone="warning">
           Организация уже создана этой формой, и временный пароль повторно не показывается. Выдайте новый в карточке организации.
-        </WindowNotice>
+        </Notice>
       ) : (
-        <PasswordToCopy password={password} />
+        <PasswordToCopy password={password} warning={warning} />
       )}
       <WindowActions>
-        <Button variant="org-accent" size="org" onClick={onClose}>
+        <Button variant="org-accent" size="org" onClick={onClose} className={look === "wide" ? "w-[130px] rounded-xl" : undefined}>
           Закрыть
         </Button>
       </WindowActions>
@@ -36,7 +47,12 @@ export function TemporaryPasswordWindow({ title, organizationName, phone, passwo
   );
 }
 
-function PasswordToCopy({ password }: { password: string }) {
+/** Организация, которой выдан доступ. */
+export function AccessOwner({ children }: { children: ReactNode }) {
+  return <p className="break-words text-lg font-semibold leading-6">{children}</p>;
+}
+
+function PasswordToCopy({ password, warning }: { password: string; warning: string }) {
   const [copy, setCopy] = useState<"none" | "done" | "failed">("none");
   // Не поле ввода: значения полей браузер восстанавливает вместе со вкладкой.
   const text = useRef<HTMLSpanElement>(null);
@@ -71,11 +87,9 @@ function PasswordToCopy({ password }: { password: string }) {
           {password}
         </span>
       </WindowValue>
-      <WindowNotice tone="warning">Временный пароль показывается только один раз. Скопируйте его перед закрытием окна.</WindowNotice>
-      {copy === "done" ? <WindowNotice tone="done">Пароль скопирован</WindowNotice> : null}
-      {copy === "failed" ? (
-        <WindowNotice tone="failed">Не удалось скопировать. Пароль выделен: скопируйте его вручную.</WindowNotice>
-      ) : null}
+      <Notice tone="warning">{warning}</Notice>
+      {copy === "done" ? <Notice tone="done">Пароль скопирован</Notice> : null}
+      {copy === "failed" ? <Notice tone="failed">Не удалось скопировать. Пароль выделен: скопируйте его вручную.</Notice> : null}
     </>
   );
 }

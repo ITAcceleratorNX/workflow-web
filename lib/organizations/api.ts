@@ -1,5 +1,15 @@
 import type { ApiTransport } from "@/lib/api-transport";
-import type { CreatedOrganization, NewOrganization, OrganizationCard, OrganizationSummary } from "./types";
+import type {
+  AppointedAdministrator,
+  CandidatesPage,
+  CreatedOrganization,
+  IssuedPassword,
+  NewOrganization,
+  NextAdministrator,
+  OrganizationCard,
+  OrganizationChange,
+  OrganizationSummary,
+} from "./types";
 
 /** API организаций для Руководителя. Транспорт подставляет `lib/organizations-api.ts`, тесты — свой. */
 export function createOrganizationsApi(transport: ApiTransport) {
@@ -14,5 +24,15 @@ export function createOrganizationsApi(transport: ApiTransport) {
         body: organization,
         headers: { "Idempotency-Key": formKey },
       }),
+    change: (id: number, change: OrganizationChange) =>
+      transport<OrganizationCard>(`/organizations/${id}`, { method: "PATCH", body: change }),
+    block: (id: number) => transport<OrganizationCard>(`/organizations/${id}/block`, { method: "POST" }),
+    unblock: (id: number) => transport<OrganizationCard>(`/organizations/${id}/unblock`, { method: "POST" }),
+    /** Сотрудники организации, кроме нынешнего Администратора, по алфавиту. `query` — слова из ФИО или телефон. */
+    candidates: (id: number, query: string, signal?: AbortSignal) =>
+      transport<CandidatesPage>(`/organizations/${id}/admin/candidates`, { params: query ? { q: query } : undefined, signal }),
+    replaceAdministrator: (id: number, administrator: NextAdministrator) =>
+      transport<AppointedAdministrator>(`/organizations/${id}/admin`, { method: "PUT", body: administrator }),
+    issuePassword: (id: number) => transport<IssuedPassword>(`/organizations/${id}/admin/temporary-password`, { method: "POST" }),
   };
 }
