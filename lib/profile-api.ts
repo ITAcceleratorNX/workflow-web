@@ -1,5 +1,6 @@
 import api from "@/lib/api";
 import { sendEmailVerificationCode as sendCode, verifyEmail as verify } from "@/lib/api";
+import { useAuthStore } from "@/stores/useAuthStore";
 
 type ProfileApiResult<T = unknown> =
   | { ok: true; data?: T }
@@ -28,12 +29,18 @@ export async function updateProfile(data: {
   }
 }
 
-export async function changePassword(data: {
-  currentPassword: string;
+/**
+ * Свой пароль. `currentPassword` не нужен, когда меняют временный (`must_change_password`). Прежний токен после смены
+ * не действует, поэтому новый из ответа сразу занимает его место.
+ */
+export async function changePassword(passwords: {
+  currentPassword?: string;
   newPassword: string;
 }): Promise<ProfileApiResult> {
   try {
-    await api.post("/users/change-password", data);
+    const { data } = await api.post<{ token: string }>("/users/change-password", passwords);
+    const { refreshToken, setTokens } = useAuthStore.getState();
+    setTokens(data.token, refreshToken);
     return { ok: true };
   } catch (error) {
     return { ok: false, error: getErrorMessage(error, "Ошибка при смене пароля") };

@@ -1,4 +1,6 @@
-import { API_BASE_URL, api } from '@/lib/api';
+import { suspensionOf, type AccessSuspension } from '@/lib/access-suspension';
+import { API_BASE_URL } from '@/lib/api';
+import type { AuthUser } from '@/stores/useAuthStore';
 
 export interface LoginResponse {
   token: string;
@@ -7,22 +9,14 @@ export interface LoginResponse {
   role?: string;
 }
 
-export interface AuthUser {
-  id: number;
-  full_name: string;
-  phone?: string;
-  email?: string;
-  email_verified?: boolean;
-  office_id: number;
-  office: { name: string; photo?: string | null };
-  role: string;
-  email_notifications: boolean;
-  security_notifications: boolean;
-  marketing_notifications: boolean;
-  push_notifications: boolean;
-  service_category_id?: number;
-  company_id?: number | null;
-  company?: { id: number; name: string } | null;
+/** Во входе или сбросе пароля отказано, потому что организация заблокирована. */
+export class AccessSuspendedError extends Error {
+  readonly suspension: AccessSuspension;
+
+  constructor(suspension: AccessSuspension) {
+    super(suspension.message);
+    this.suspension = suspension;
+  }
 }
 
 function parseAuthError(data: unknown, fallback: string): string {
@@ -31,6 +25,12 @@ function parseAuthError(data: unknown, fallback: string): string {
     message?: string;
   };
   return err?.details?.[0]?.message || err?.message || fallback;
+}
+
+/** Ошибка отказа во входе: блокировку организации показывает свой экран, остальное — строка под формой. */
+function signInError(data: unknown, fallback: string): Error {
+  const suspension = suspensionOf(data);
+  return suspension ? new AccessSuspendedError(suspension) : new Error(parseAuthError(data, fallback));
 }
 
 export async function loginWithPhone(
@@ -47,7 +47,7 @@ export async function loginWithPhone(
 
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new Error(parseAuthError(data, 'Ошибка входа'));
+    throw signInError(data, 'Ошибка входа');
   }
 
   return data as LoginResponse;
@@ -87,16 +87,6 @@ export async function resetPassword(
 
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new Error(parseAuthError(data, 'Ошибка при сбросе пароля'));
+    throw signInError(data, 'Ошибка при сбросе пароля');
   }
-}
-
-export async function changePassword(data: {
-  currentPassword: string;
-  newPassword: string;
-}): Promise<void> {
-  await api.post('/users/change-password', {
-    currentPassword: data.currentPassword,
-    newPassword: data.newPassword,
-  });
 }

@@ -1,6 +1,8 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import type { AccessSuspension } from "@/lib/access-suspension";
 import { clearCreateRequestDrafts, createRequestDraftScope } from "@/lib/create-request-draft";
+import type { Workspace } from "@/lib/workspace";
 
 interface Office {
     name: string;
@@ -12,7 +14,8 @@ interface Company {
     name: string;
 }
 
-interface User {
+/** Свой профиль: ответ GET /users/me. */
+export interface AuthUser {
     id: number;
     full_name: string;
     phone?: string;
@@ -31,6 +34,10 @@ interface User {
     company?: Company | null;
     /** Должность — информационный текст, пользователь заполняет сам. */
     position?: string | null;
+    /** Организация, к которой человек относится. */
+    organization?: { id: number; name: string } | null;
+    /** Вошёл по временному паролю и ещё не сменил его: открыты только смена пароля и выход. */
+    must_change_password?: boolean;
 }
 
 interface AuthState {
@@ -38,34 +45,41 @@ interface AuthState {
     /** Продлевает вход без пароля (lib/session.ts); null — вход до появления сессий. */
     refreshToken: string | null;
     role: string | null;
-    user: User | null;
+    user: AuthUser | null;
     isGuest: boolean;
-    setAuth: (token: string, role: string, user: User, refreshToken: string | null) => void;
-    setTokens: (token: string, refreshToken: string) => void;
+    /** С какой организацией работает Руководитель; null — со своей. Новый вход и выход сбрасывают выбор. */
+    workspace: Workspace | null;
+    /** Вход закрыт блокировкой организации: /login показывает «Доступ приостановлен», пока его не закроют. */
+    suspension: AccessSuspension | null;
+    setAuth: (token: string, role: string, user: AuthUser, refreshToken: string | null) => void;
+    setTokens: (token: string, refreshToken: string | null) => void;
     setGuestAuth: () => void;
     clearAuth: () => void;
-    updateUser: (updater: Partial<User> | ((prev: User | null) => User | null)) => void;
+    suspend: (suspension: AccessSuspension) => void;
+    dismissSuspension: () => void;
+    updateUser: (updater: Partial<AuthUser> | ((prev: AuthUser | null) => AuthUser | null)) => void;
 }
+
+/** Никто не вошёл. Причину блокировки не трогает: экраны ещё раз выходят и после неё. */
+const SIGNED_OUT = { token: null, refreshToken: null, role: null, user: null, isGuest: false, workspace: null };
 
 export const useAuthStore = create<AuthState>()(
     persist(
         (set, get) => ({
-            token: null,
-            refreshToken: null,
-            role: null,
-            user: null,
-            isGuest: false,
+            ...SIGNED_OUT,
+            suspension: null,
 
             setAuth: (token, role, user, refreshToken) => {
                 if (createRequestDraftScope(get()) !== createRequestDraftScope({ token, role, user, isGuest: false })) {
                     clearCreateRequestDrafts();
                 }
                 set({
+                    ...SIGNED_OUT,
+                    suspension: null,
                     token,
                     refreshToken,
                     role,
                     user,
-                    isGuest: false,
                 });
             },
 
@@ -74,8 +88,9 @@ export const useAuthStore = create<AuthState>()(
             setGuestAuth: () => {
                 clearCreateRequestDrafts();
                 set({
+                    ...SIGNED_OUT,
+                    suspension: null,
                     token: "guest-demo",
-                    refreshToken: null,
                     role: "client",
                     user: {
                         id: 0,
@@ -97,14 +112,16 @@ export const useAuthStore = create<AuthState>()(
 
             clearAuth: () => {
                 clearCreateRequestDrafts();
-                set({
-                    token: null,
-                    refreshToken: null,
-                    role: null,
-                    user: null,
-                    isGuest: false,
-                });
+                set(SIGNED_OUT);
             },
+
+            suspend: (suspension) => {
+                get().clearAuth();
+                set({ suspension });
+            },
+
+            dismissSuspension: () => set({ suspension: null }),
+
             updateUser: (updater) =>
                 set((state) => {
                     if (typeof updater === "function") {

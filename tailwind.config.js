@@ -138,6 +138,12 @@ module.exports = {
           info: "hsl(var(--ui-info) / <alpha-value>)",
           "info-soft": "hsl(var(--ui-info-soft) / <alpha-value>)",
           "info-on-soft": "hsl(var(--ui-info-on-soft) / <alpha-value>)",
+          "org-page": "hsl(var(--ui-org-page) / <alpha-value>)",
+          "org-card": "hsl(var(--ui-org-card) / <alpha-value>)",
+          "org-accent": "hsl(var(--ui-org-accent) / <alpha-value>)",
+          "org-link": "hsl(var(--ui-org-link) / <alpha-value>)",
+          "org-soft": "hsl(var(--ui-org-soft) / <alpha-value>)",
+          "org-error": "hsl(var(--ui-org-error) / <alpha-value>)",
         },
         desktop: {
           bg: "hsl(var(--desktop-bg))",

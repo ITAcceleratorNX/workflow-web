@@ -1629,7 +1629,7 @@ export default function ManagerDashboard({ standaloneManagement = false }: Manag
   useEffect(() => {
     if (!token) return;
     void fetchOffices();
-    void fetchCategories(token);
+    void fetchCategories();
   }, [token, fetchOffices, fetchCategories]);
 
   const handleAddOffice = async () => {
@@ -1692,7 +1692,7 @@ export default function ManagerDashboard({ standaloneManagement = false }: Manag
       });
 
       setNewCategoryName("");
-      fetchCategories(token!);
+      fetchCategories();
     } catch (error: any) {
       console.error("Ошибка при создании категории:", error);
       setCategoryError(error.response?.data?.message || "Ошибка при создании категории");
@@ -1754,7 +1754,7 @@ export default function ManagerDashboard({ standaloneManagement = false }: Manag
       });
 
       setCategoryToDelete(null);
-      fetchCategories(token!);
+      fetchCategories();
     } catch (error: any) {
       console.error("Ошибка при удалении категории:", error);
       setCategoryError(error.response?.data?.message || "Ошибка при удалении категории");
@@ -1768,7 +1768,7 @@ export default function ManagerDashboard({ standaloneManagement = false }: Manag
     setIsCreatingSubcategory(true);
     setSubcategoryError(null);
     try {
-      await createSubcategory(token, {
+      await createSubcategory({
         name: newSubcategoryName.trim(),
         category_id: selectedCategoryForSubcategory,
       });
@@ -1779,9 +1779,8 @@ export default function ManagerDashboard({ standaloneManagement = false }: Manag
       });
       setSelectedCategoryForSubcategory(null);
       setNewSubcategoryName("");
-      fetchCategories(token);
     } catch (error: any) {
-      setSubcategoryError(error?.message || "Ошибка при создании подкатегории");
+      setSubcategoryError(error.response?.data?.message || "Ошибка при создании подкатегории");
     } finally {
       setIsCreatingSubcategory(false);
     }
@@ -1792,16 +1791,15 @@ export default function ManagerDashboard({ standaloneManagement = false }: Manag
     setIsDeletingSubcategory(true);
     setSubcategoryError(null);
     try {
-      await deleteSubcategory(token, subcategoryToDelete);
+      await deleteSubcategory(subcategoryToDelete);
       toast({
         title: "Подкатегория удалена",
         description: "Подкатегория успешно удалена",
         variant: "success",
       });
       setSubcategoryToDelete(null);
-      fetchCategories(token);
     } catch (error: any) {
-      setSubcategoryError(error?.message || "Ошибка при удалении подкатегории");
+      setSubcategoryError(error.response?.data?.message || "Ошибка при удалении подкатегории");
     } finally {
       setIsDeletingSubcategory(false);
     }
@@ -2129,7 +2127,7 @@ export default function ManagerDashboard({ standaloneManagement = false }: Manag
       await Promise.all([
         fetchRequests(),
         fetchStats(),
-        fetchCategories(token!),
+        fetchCategories(),
         fetchNotifications(),
         fetchOffices(),
         fetchUsers()

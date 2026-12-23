@@ -31,7 +31,7 @@ export function useExecutorRequestDetail() {
   const [redirectError, setRedirectError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (token && !isDesktop) fetchCategories(token);
+    if (token && !isDesktop) fetchCategories();
   }, [token, isDesktop, fetchCategories]);
 
   const refreshRequest = useCallback(async () => {

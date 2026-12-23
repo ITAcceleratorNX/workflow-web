@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { resetPassword } from '@/lib/auth';
+import { useRouter } from 'next/navigation';
+import { AccessSuspendedError, resetPassword } from '@/lib/auth';
 import { formatPhone, PHONE_REGEX } from '@/lib/phone-utils';
 import {
   getZodErrorMessage,
@@ -12,8 +13,10 @@ import {
   resetPasswordPhoneSchema,
 } from '@/lib/password-schema';
 import { sendVerificationCode, verifyCode } from '@/lib/mobizon';
+import { useAuthStore } from '@/stores/useAuthStore';
 
 export function useResetPassword() {
+  const router = useRouter();
   const [step, setStep] = useState(1);
   const [phone, setPhone] = useState('');
   const [verificationCode, setVerificationCode] = useState('');
@@ -112,13 +115,18 @@ export function useResetPassword() {
       await resetPassword(phone, verificationCode, newPassword);
       setStep(4);
     } catch (err) {
+      if (err instanceof AccessSuspendedError) {
+        useAuthStore.getState().suspend(err.suspension);
+        router.push('/login');
+        return;
+      }
       setError(
         err instanceof Error ? err.message : 'Ошибка при сбросе пароля. Попробуйте позже.'
       );
     } finally {
       setLoading(false);
     }
-  }, [phone, verificationCode, newPassword, confirmPassword]);
+  }, [phone, verificationCode, newPassword, confirmPassword, router]);
 
   const goBackToPhone = useCallback(() => {
     setStep(1);

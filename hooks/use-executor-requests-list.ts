@@ -98,7 +98,7 @@ export function useExecutorRequestsList() {
   }, [fetchRequests]);
 
   useEffect(() => {
-    if (isDesktop && token) fetchCategories(token);
+    if (isDesktop && token) fetchCategories();
   }, [isDesktop, token, fetchCategories]);
 
   const handleRefresh = useCallback(async () => {

@@ -78,15 +78,14 @@ export function buildGuestMockRequestGroup(formData: FormData): RequestGroup {
 export async function loadCreateRequestPageData(options: {
   user: CreateRequestUser;
   isGuest: boolean;
-  token: string;
-  fetchCategories: (token: string) => Promise<void>;
+  fetchCategories: () => Promise<void>;
   updateCategories: (categories: typeof GUEST_DEMO_CATEGORIES) => void;
 }): Promise<{
   offices: CreateRequestOffice[];
   executors: CreateRequestExecutor[];
   userCabinetRooms: { id: number; name: string; office_id: number }[];
 }> {
-  const { user, isGuest, token, fetchCategories, updateCategories } = options;
+  const { user, isGuest, fetchCategories, updateCategories } = options;
 
   if (isGuest) {
     updateCategories(GUEST_DEMO_CATEGORIES);
@@ -97,7 +96,7 @@ export async function loadCreateRequestPageData(options: {
     };
   }
 
-  await fetchCategories(token || "");
+  await fetchCategories();
 
   const [executors, offices, userCabinetRooms] = await Promise.all([
     user.role === "department-head" ? fetchExecutors() : Promise.resolve([]),

@@ -1,3 +1,4 @@
+import { suspensionOf } from "@/lib/access-suspension";
 import { API_BASE_URL } from "@/lib/api-base-url";
 import { createSession } from "@/lib/session-core";
 import { useAuthStore } from "@/stores/useAuthStore";
@@ -19,8 +20,11 @@ const session = createSession({
             return isGuest ? { token: null, refreshToken: null } : { token, refreshToken };
         },
         save: ({ token, refreshToken }) => useAuthStore.getState().setTokens(token, refreshToken),
-        end: () => {
-            useAuthStore.getState().clearAuth();
+        end: (answer) => {
+            const { clearAuth, suspend } = useAuthStore.getState();
+            const suspension = suspensionOf(answer);
+            if (suspension) suspend(suspension);
+            else clearAuth();
             if (typeof window !== "undefined" && window.location.pathname !== "/login") {
                 window.location.href = "/login";
             }

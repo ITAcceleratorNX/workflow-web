@@ -92,7 +92,7 @@ export function useDepartmentHeadRequestsList() {
 
   useEffect(() => {
     if (isDesktop && token) {
-      fetchCategories(token);
+      fetchCategories();
     }
   }, [isDesktop, token, fetchCategories]);
 

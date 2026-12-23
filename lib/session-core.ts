@@ -13,8 +13,8 @@ export interface SessionStore {
   /** refreshToken === null — вход до появления сессий (старый токен без продления). */
   read(): { token: string | null; refreshToken: string | null };
   save(tokens: SessionTokens): void;
-  /** Сервер завершил сессию: выйти из аккаунта. */
-  end(): void;
+  /** Сервер завершил сессию: выйти из аккаунта. `answer` — тело его ответа, в нём может быть причина. */
+  end(answer: unknown): void;
   /** Перечитать токены из общего хранилища: другая вкладка могла их уже сменить. */
   sync(): Promise<void>;
 }
@@ -53,7 +53,7 @@ export function tokenExpiresAt(token: string): number | null {
   return typeof exp === 'number' ? exp * 1000 : null;
 }
 
-type Exchange = { kind: 'renewed'; tokens: SessionTokens } | { kind: 'ended' } | { kind: 'unavailable' };
+type Exchange = { kind: 'renewed'; tokens: SessionTokens } | { kind: 'ended'; answer: unknown } | { kind: 'unavailable' };
 
 export function createSession({
   apiBaseUrl,
@@ -87,7 +87,7 @@ export function createSession({
     } catch {
       return { kind: 'unavailable' };
     }
-    if (res.status === 401) return { kind: 'ended' };
+    if (res.status === 401) return { kind: 'ended', answer: await res.json().catch(() => null) };
     if (!res.ok) return { kind: 'unavailable' };
     const data = (await res.json().catch(() => ({}))) as { token?: unknown; refresh_token?: unknown };
     if (typeof data.token !== 'string' || typeof data.refresh_token !== 'string') return { kind: 'unavailable' };
@@ -115,8 +115,9 @@ export function createSession({
         store.save(result.tokens);
         return { kind: 'renewed', token: result.tokens.token };
       }
-      if (result.kind === 'ended' && stillOurs) store.end();
-      return result;
+      if (result.kind === 'unavailable') return result;
+      if (stillOurs) store.end(result.answer);
+      return { kind: 'ended' };
     }).finally(() => {
       inFlight = null;
     });
