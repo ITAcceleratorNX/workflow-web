@@ -3,6 +3,7 @@ import type {
   AppointedAdministrator,
   CandidatesPage,
   CreatedOrganization,
+  CurrentOrganization,
   IssuedPassword,
   NewOrganization,
   NextAdministrator,
@@ -17,7 +18,7 @@ export function createOrganizationsApi(transport: ApiTransport) {
   const visit = (id: number, action: string) => transport<OrganizationReference>(`/organizations/${id}/${action}`, { method: "POST" });
   return {
     /** Организация, с которой идёт работа: выбранная, а у Администратора своя. */
-    current: (signal?: AbortSignal) => transport<OrganizationReference>("/organizations/current", { signal }),
+    current: (signal?: AbortSignal) => transport<CurrentOrganization>("/organizations/current", { signal }),
     /** Выбор, вход в панель и выход из неё сервис только записывает в журнал: дальше организацию называют заголовки. */
     select: (id: number) => visit(id, "select"),
     openPanel: (id: number) => visit(id, "panel/open"),

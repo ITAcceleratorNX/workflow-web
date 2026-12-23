@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useSubmission } from "@/hooks/use-submission";
+import type { RequestFailure } from "@/lib/api-errors";
 import type { ApiResponse } from "@/lib/api-transport";
 import { refusalText } from "@/lib/organizations/form";
 import { Notice, OrganizationWindow, WindowForm, WindowSubmit } from "./organization-window";
@@ -17,7 +18,8 @@ interface ConfirmWindowProps<T> {
   failed: string;
   send: () => Promise<ApiResponse<T>>;
   onDone: (result: T) => void;
-  onRefused: () => void;
+  /** Действие не прошло. Окно остаётся с причиной, если экран не закроет его сам. */
+  onRefused: (failure: RequestFailure) => void;
   onClose: () => void;
 }
 
@@ -37,7 +39,7 @@ export function ConfirmWindow<T>({ title, text, label, savingLabel, danger, fail
       return;
     }
     setMessage(refusalText(result, { failed }));
-    onRefused();
+    onRefused(result);
   };
 
   return (

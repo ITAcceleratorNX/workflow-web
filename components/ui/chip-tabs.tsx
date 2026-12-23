@@ -10,7 +10,7 @@ export type ChipTab<T extends string> = {
   count?: number | null;
 };
 
-type ChipTabsVariant = "pills" | "track" | "solid";
+type ChipTabsVariant = "pills" | "track" | "solid" | "org";
 
 type ChipTabsProps<T extends string> = {
   value: T;
@@ -21,7 +21,8 @@ type ChipTabsProps<T extends string> = {
    * `pills` — separate outlined pills that scroll sideways (phone);
    * `track` — tabs on one dark track (desktop toolbar);
    * `solid` — filled chips that wrap to the next line, the chosen one in the accent color
-   * (Figma «Опросы»: the «Статус» filter).
+   * (Figma «Опросы»: the «Статус» filter);
+   * `org` — sections of an organization screen on one track (Figma «tmk»: «Активные БЦ», «Архив»).
    */
   variant?: ChipTabsVariant;
   /** Size of `solid` chips: `lg` — 44 px on Mobile, `md` — 40 px on Desktop. */
@@ -35,6 +36,7 @@ const LIST_CLASSES: Record<ChipTabsVariant, string> = {
   pills: "-mx-4 gap-1.5 overflow-x-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
   track: "w-fit gap-1 rounded-xl bg-ui-surface p-1",
   solid: "flex-wrap gap-2.5",
+  org: "w-fit rounded-xl bg-ui-org-head p-[3px]",
 };
 
 function chipClasses(variant: ChipTabsVariant, size: "md" | "lg", selected: boolean): string {
@@ -51,6 +53,11 @@ function chipClasses(variant: ChipTabsVariant, size: "md" | "lg", selected: bool
         selected
           ? cn("bg-ui-accent text-ui-fg", size === "md" && "font-semibold")
           : "bg-ui-fg/[0.06] text-ui-fg/80 hover:text-ui-fg",
+      );
+    case "org":
+      return cn(
+        "min-h-[35px] rounded-[10px] px-4 text-sm leading-[19px]",
+        selected ? "bg-ui-org-accent font-semibold text-ui-fg" : "font-medium text-ui-fg/70 hover:text-ui-fg",
       );
     default:
       return cn(

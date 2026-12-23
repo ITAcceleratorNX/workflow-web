@@ -14,7 +14,7 @@ interface Loaded<T> {
 /**
  * Данные экрана из одного запроса. `load` — useCallback: другой `load` — другие данные, прежние сразу исчезают, а
  * опоздавший ответ на прежний запрос отбрасывается. С `keep` прежние остаются до новых: так не мигает список под поиском.
- * `reload` оставляет данные на экране до новых, `replace` ставит те, что вернуло действие.
+ * `reload` оставляет данные на экране до новых и завершается вместе с загрузкой, `replace` ставит те, что вернуло действие.
  */
 export function useLoaded<T>(load: (signal: AbortSignal) => Promise<ApiResponse<T>>, { keep = false } = {}) {
   const [state, setState] = useState<Loaded<T>>({ data: null, failure: null, loading: true });
@@ -40,7 +40,7 @@ export function useLoaded<T>(load: (signal: AbortSignal) => Promise<ApiResponse<
     return () => request.current?.abort();
   }, [start, keep]);
 
-  const reload = useCallback(() => void start(true), [start]);
+  const reload = useCallback(() => start(true), [start]);
   const replace = useCallback((data: T) => {
     request.current?.abort();
     setState({ data, failure: null, loading: false });

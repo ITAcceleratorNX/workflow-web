@@ -20,9 +20,10 @@ export interface OrganizationForm<F extends string, T> {
   lost?: string;
 }
 
-const text = (required: string) => z.string().trim().min(1, required).max(255, "Не длиннее 255 символов");
-const organizationName = text("Укажите название организации");
-const administratorName = text("Укажите ФИО Администратора");
+/** Обязательная строка в пределах колонки сервиса. */
+export const requiredText = (required: string) => z.string().trim().min(1, required).max(255, "Не длиннее 255 символов");
+const organizationName = requiredText("Укажите название организации");
+const administratorName = requiredText("Укажите ФИО Администратора");
 const phone = z.string().trim().min(1, "Укажите телефон").regex(PHONE_REGEX, "Укажите номер полностью: +7 XXX XXX XX XX");
 // До девяти цифр: больше не помещается в колонку сервиса.
 const officeLimit = z.string().trim().regex(/^[1-9]\d{0,8}$/, "Укажите целое число от 1").transform(Number);

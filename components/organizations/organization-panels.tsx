@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { officeAddress } from "@/lib/offices/texts";
 import { usageLabel } from "@/lib/organizations/registry";
 import type { OrganizationCard, OrganizationOffice, OrganizationStatus } from "@/lib/organizations/types";
 import { cn } from "@/lib/utils";
@@ -78,11 +79,12 @@ export function OfficesPanel({ organization: { offices, usage }, onChange }: { o
   );
 }
 
-function OfficeRow({ office: { name, city, address, archived_at } }: { office: OrganizationOffice }) {
+function OfficeRow({ office }: { office: OrganizationOffice }) {
+  const { name, archived_at } = office;
   return (
     <li className="flex min-h-[38px] flex-wrap items-center gap-x-3 text-sm leading-[19px] md:flex-nowrap">
       <span className="min-w-0 break-words font-semibold md:w-[260px] md:shrink-0">{name}</span>
-      <span className="min-w-0 flex-1 break-words text-ui-org-muted">{[city, address].filter(Boolean).join(", ")}</span>
+      <span className="min-w-0 flex-1 break-words text-ui-org-muted">{officeAddress(office)}</span>
       <span
         className={cn(
           "w-[94px] shrink-0 text-[13px] font-medium leading-[17px]",

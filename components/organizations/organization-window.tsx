@@ -167,6 +167,7 @@ export function WindowValue({ label, action, children }: { label: string; action
 
 const NOTICE_TONES = {
   warning: "rounded-[10px] bg-ui-org-warning-soft text-sm font-medium leading-[19px] text-ui-org-link",
+  added: "rounded-[10px] bg-ui-org-success-soft text-sm font-medium leading-[19px] text-ui-org-success",
   failed: "rounded-xl bg-ui-org-failed-soft text-ui-org-failed text-[15px] leading-[21px]",
   done: "rounded-xl bg-ui-org-done-soft text-ui-org-done text-[15px] leading-[21px]",
 } as const;
@@ -179,7 +180,7 @@ interface NoticeProps extends Omit<ComponentProps<"p">, "role" | "className"> {
 export function Notice({ tone, ...props }: NoticeProps) {
   return (
     <p
-      role={tone === "failed" ? "alert" : tone === "done" ? "status" : undefined}
+      role={tone === "failed" ? "alert" : tone === "warning" ? undefined : "status"}
       className={cn("break-words p-3.5", NOTICE_TONES[tone])}
       {...props}
     />
@@ -205,11 +206,13 @@ interface WindowSubmitProps {
   /** Отправлять пока нечего или нельзя. */
   disabled?: boolean;
   look?: keyof typeof SUBMIT_LOOKS;
+  /** Для главной кнопки: например, её ширина в макете. */
+  className?: string;
   onCancel: () => void;
 }
 
 /** «Отмена» и главная кнопка окна. Пока ждём ответ, остаётся одна серая: ни отменить, ни отправить второй раз. */
-export function WindowSubmit({ label, savingLabel, saving, disabled = false, look = "form", onCancel }: WindowSubmitProps) {
+export function WindowSubmit({ label, savingLabel, saving, disabled = false, look = "form", className, onCancel }: WindowSubmitProps) {
   const style = SUBMIT_LOOKS[look];
   return (
     <WindowActions>
@@ -228,7 +231,7 @@ export function WindowSubmit({ label, savingLabel, saving, disabled = false, loo
           {saving ? savingLabel : label}
         </Button>
       ) : (
-        <Button type="submit" variant={style.submit} size={style.size} className={style.className}>
+        <Button type="submit" variant={style.submit} size={style.size} className={cn(style.className, className)}>
           {label}
         </Button>
       )}

@@ -17,6 +17,18 @@ export interface OrganizationReference {
   status: OrganizationStatus;
 }
 
+/** Почему организация сейчас не может добавить или вернуть БЦ: нет места или она заблокирована. */
+export interface OfficeRefusal {
+  code: string;
+  message: string;
+}
+
+/** Организация, с которой идёт работа, и её места для БЦ. */
+export interface CurrentOrganization extends OrganizationReference {
+  usage: OfficeUsage;
+  office_refusal: OfficeRefusal | null;
+}
+
 export interface OrganizationAdmin {
   id: number;
   full_name: string;
