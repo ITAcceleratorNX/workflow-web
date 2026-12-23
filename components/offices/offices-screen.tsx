@@ -35,23 +35,12 @@ type OfficeAction =
   | { kind: "change"; office: ManagedOffice }
   | { kind: "archive" | "restore"; office: ManagedOffice; usage: OfficeUsage };
 
-/** «Управление офисом» Администратора: действующие БЦ, архив и лимит организации. */
+/** «Управление офисом» — страница Администратора. */
 export function OfficesScreen() {
   const isDesktop = useIsDesktop();
   const { data: board, failure, reload } = useLoaded(officesApi.board);
-
-  const content = board ? (
-    <Offices board={board} outdated={failure !== null} refresh={reload} />
-  ) : (
-    <>
-      <OfficesHeader />
-      {failure ? (
-        <PageState failed title="Не удалось загрузить офисы" action={{ label: "Повторить", onClick: reload }} />
-      ) : (
-        <PageState title="Загружаем офисы…" />
-      )}
-    </>
-  );
+  // На узком экране заголовок уже есть в шапке страницы.
+  const content = <OfficeManagement board={board} failed={failure !== null} refresh={reload} heading={isDesktop} />;
 
   if (isDesktop) return <OrganizationPage>{content}</OrganizationPage>;
   return (
@@ -61,12 +50,48 @@ export function OfficesScreen() {
   );
 }
 
-/** На узком экране заголовок уже есть в шапке страницы. */
-function OfficesHeader({ children }: { children?: ReactNode }) {
+/** То же самое разделом чужой страницы: «Управление» Руководителя. `onChanged` обновляет её собственный список офисов. */
+export function OfficesSection({ onChanged }: { onChanged: () => Promise<unknown> }) {
+  const { data: board, failure, reload } = useLoaded(officesApi.board);
+  const refresh = async () => {
+    await Promise.all([reload(), onChanged()]);
+  };
+
+  return (
+    <div className="flex flex-col gap-5 text-ui-fg">
+      <OfficeManagement board={board} failed={failure !== null} refresh={refresh} heading />
+    </div>
+  );
+}
+
+interface OfficeManagementProps {
+  board: OfficeBoard | null;
+  /** Последняя загрузка не удалась. */
+  failed: boolean;
+  refresh: () => Promise<void>;
+  heading: boolean;
+}
+
+/** Действующие БЦ, архив и лимит организации. */
+function OfficeManagement({ board, failed, refresh, heading }: OfficeManagementProps) {
+  if (board) return <Offices board={board} outdated={failed} refresh={refresh} heading={heading} />;
+  return (
+    <>
+      <OfficesHeader heading={heading} />
+      {failed ? (
+        <PageState failed title="Не удалось загрузить офисы" action={{ label: "Повторить", onClick: refresh }} />
+      ) : (
+        <PageState title="Загружаем офисы…" />
+      )}
+    </>
+  );
+}
+
+function OfficesHeader({ heading, children }: { heading: boolean; children?: ReactNode }) {
   return (
     <header className="flex flex-wrap items-center justify-between gap-3 md:min-h-[59px]">
       <div className="flex flex-col gap-[5px]">
-        <h1 className="hidden text-[26px] font-semibold leading-[35px] md:block">{TITLE}</h1>
+        {heading ? <h1 className="text-[26px] font-semibold leading-[35px]">{TITLE}</h1> : null}
         <p className="text-sm leading-[19px] text-ui-org-muted">Офисы, рабочие часы и переговорные</p>
       </div>
       {children}
@@ -79,9 +104,10 @@ interface OfficesProps {
   /** Последнее обновление не удалось: на экране прежние данные. */
   outdated: boolean;
   refresh: () => Promise<void>;
+  heading: boolean;
 }
 
-function Offices({ board: { active, archived, usage, refusal }, outdated, refresh }: OfficesProps) {
+function Offices({ board: { active, archived, usage, refusal }, outdated, refresh, heading }: OfficesProps) {
   const [tab, setTab] = useState<OfficesTab>("active");
   const [action, setAction] = useState<OfficeAction | null>(null);
   /** Итог последнего действия на открытой вкладке. */
@@ -122,7 +148,7 @@ function Offices({ board: { active, archived, usage, refusal }, outdated, refres
 
   return (
     <>
-      <OfficesHeader>
+      <OfficesHeader heading={heading}>
         {isArchive ? null : (
           <Button
             variant="org-accent"

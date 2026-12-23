@@ -15,10 +15,10 @@ export function asSentence(text: string): string {
   return /[.!?…]$/.test(text) ? text : `${text}.`;
 }
 
-/** Последствия архива. Место освобождается, только если их считают: у TMK лимита нет. */
-export function archiveConsequences(usage?: OfficeUsage): string {
+/** Последствия архива; у TMK мест не считают, и освобождать нечего. */
+export function archiveConsequences({ unlimited }: OfficeUsage): string {
   const text = "Новые заявки, брони и регистрации в этом БЦ станут недоступны. История сохранится.";
-  return usage && !usage.unlimited ? `${text} Освободится одно место.` : text;
+  return unlimited ? text : `${text} Освободится одно место.`;
 }
 
 /** Что будет после восстановления, вместе с будущим счётчиком. */

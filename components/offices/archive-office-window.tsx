@@ -7,8 +7,7 @@ import type { OfficeUsage } from "@/lib/organizations/types";
 
 interface ArchiveOfficeWindowProps {
   office: { id: number; name: string };
-  /** Занятые места организации. Пока они неизвестны, окно не обещает, что место освободится. */
-  usage?: OfficeUsage;
+  usage: OfficeUsage;
   /** Обновляет данные под окном: после переноса оно закрывается уже над новым списком. */
   refresh: () => Promise<unknown>;
   onClose: () => void;

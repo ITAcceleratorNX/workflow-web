@@ -15,7 +15,6 @@ import Image from "next/image"
 
 import {
   AlertTriangle,
-  Archive,
   BarChart3,
   Calendar as CalendarLucid,
   CheckCircle,
@@ -65,9 +64,7 @@ const LogsViewer = dynamic(() => import("@/components/logs-viewer").then(mod => 
   loading: () => <div className="text-center py-8">Загрузка логов...</div>
 });
 import {DeleteConfirmationModal} from "@/components/DeleteConfirmationModal";
-import { ArchiveOfficeWindow } from "@/components/offices/archive-office-window";
-import { organizationsApi } from "@/lib/organizations-api";
-import type { OfficeUsage } from "@/lib/organizations/types";
+import { OfficesSection } from "@/components/offices/offices-screen";
 import {IconInfoModal} from "@/components/IconInfoModal";
 import {getSubRequestDisplayId} from "@/lib/subRequestUtils";
 import { createClickableRequestIds } from '@/lib/notificationUtils';
@@ -112,17 +109,6 @@ const roleTranslations: Record<string, string> = {
   executor: "Испольнитель",
   manager: "Руководитель"
 };
-
-const OFFICE_PHOTO_ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
-const OFFICE_PHOTO_MAX_SIZE_BYTES = 2 * 1024 * 1024; // 2MB
-
-const fileToBase64 = (file: File): Promise<string> =>
-  new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(file);
-  });
 
 type OfficeType = ApiOffice;
 
@@ -175,10 +161,8 @@ export default function ManagerDashboard({ standaloneManagement = false }: Manag
   const [notFoundRequestId, setNotFoundRequestId] = useState<string>('');
   const [tab, setTab] = useState("meeting-rooms")
   const [offices, setOffices] = useState<OfficeType[]>([])
-  const [newOfficeName, setNewOfficeName] = useState("")
-  const [newOfficeCity, setNewOfficeCity] = useState("")
-  const [newOfficeAddress, setNewOfficeAddress] = useState("")
-  const [newOfficePhoto, setNewOfficePhoto] = useState<string | null>(null)
+  /** Обновили страницу жестом: раздел офисов загружается заново. */
+  const [officesRevision, setOfficesRevision] = useState(0)
   
   // Состояния для управления категориями
   const [newCategoryName, setNewCategoryName] = useState("")
@@ -222,8 +206,6 @@ export default function ManagerDashboard({ standaloneManagement = false }: Manag
   const [isDeleteLoading, setIsDeleteLoading] = useState(false);
   const [formErrors, setFormErrors] = useState<string | null>(null);
   const [currentUserId, setCurrentUserId] = useState<number | null>(null);
-  const [officeToArchive, setOfficeToArchive] = useState<OfficeType | null>(null)
-  const [officeUsage, setOfficeUsage] = useState<OfficeUsage>()
   const [requestToDelete, setRequestToDelete] = useState<Request | null>(null)
   const [showDeleteRequestModal, setShowDeleteRequestModal] = useState(false)
   
@@ -341,17 +323,6 @@ export default function ManagerDashboard({ standaloneManagement = false }: Manag
   const [officeFilter, setOfficeFilter] = useState<number | null>(null);
   const [roleFilter, setRoleFilter] = useState<string | null>(null);
   const [editingUserId, setEditingUserId] = useState<number | null>(null);
-  const [editingOfficeId, setEditingOfficeId] = useState<number | null>(null);
-  const [editedOffice, setEditedOffice] = useState<Partial<OfficeType>>({
-    name: "",
-    city: "",
-    address: "",
-    photo: null,
-    working_hours_start: "08:00:00",
-    working_hours_end: "18:00:00",
-    auto_track_enabled: false,
-  })
-  const newOfficePhotoInputRef = useRef<HTMLInputElement | null>(null)
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
   const observer = useRef<IntersectionObserver | null>(null);
@@ -1200,56 +1171,6 @@ export default function ManagerDashboard({ standaloneManagement = false }: Manag
     closeModalWithHistory();
   };
 
-  const handleUpdateOffice = async (id: number) => {
-    try {
-      // Получаем существующий офис для сравнения
-      const existingOffice = offices.find(o => o.id === id);
-      
-      // Формируем данные для отправки
-      const updateData: any = {
-        name: editedOffice.name,
-        city: editedOffice.city,
-        address: editedOffice.address,
-      };
-      
-      // Включаем photo только если оно изменилось
-      // Если это base64 (новое фото) - отправляем
-      // Если это null (удаление фото) - отправляем
-      // Если это URL и оно не изменилось - не отправляем
-      if (editedOffice.photo !== undefined) {
-        const isNewPhoto = editedOffice.photo && editedOffice.photo.startsWith('data:image');
-        const isDeletion = editedOffice.photo === null;
-        const isChanged = existingOffice?.photo !== editedOffice.photo;
-        
-        if (isNewPhoto || isDeletion || isChanged) {
-          updateData.photo = editedOffice.photo;
-        }
-      }
-      
-      // Добавляем рабочие часы и автотрекинг, если они изменились
-      if (editedOffice.working_hours_start !== undefined) {
-        updateData.working_hours_start = editedOffice.working_hours_start;
-      }
-      if (editedOffice.working_hours_end !== undefined) {
-        updateData.working_hours_end = editedOffice.working_hours_end;
-      }
-      if (editedOffice.auto_track_enabled !== undefined) {
-        updateData.auto_track_enabled = editedOffice.auto_track_enabled;
-      }
-      
-      await api.put(`/offices/${id}`, updateData) // Передаём данные для обновления
-      const updatedOffices = offices.map((office) =>
-          office.id === id ? { ...office, ...editedOffice } : office
-      )
-      setOffices(updatedOffices)
-      setEditingOfficeId(null)
-      resetEditedOffice()
-    } catch (error) {
-      console.error("Ошибка при обновлении офиса:", error)
-    }
-  }
-
-
   const handleOpenCreateRequest = () => {
     if (navigator.geolocation) {
       navigator.geolocation.getCurrentPosition(
@@ -1525,86 +1446,6 @@ export default function ManagerDashboard({ standaloneManagement = false }: Manag
     }
   };
 
-  const validateOfficePhoto = (file: File) => {
-    if (!OFFICE_PHOTO_ACCEPTED_TYPES.includes(file.type)) {
-      toast({ title: "Поддерживаются только фото в форматах JPG, PNG или WebP", variant: "error" });
-      return false;
-    }
-    if (file.size > OFFICE_PHOTO_MAX_SIZE_BYTES) {
-      toast({ title: "Размер фото офиса не должен превышать 2 МБ", variant: "error" });
-      return false;
-    }
-    return true;
-  };
-
-  const handleNewOfficePhotoChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) {
-      return;
-    }
-    if (!validateOfficePhoto(file)) {
-      event.target.value = "";
-      return;
-    }
-    try {
-      const dataUrl = await fileToBase64(file);
-      setNewOfficePhoto(dataUrl);
-    } catch (error) {
-      console.error("Ошибка при чтении фото офиса:", error);
-      toast({ title: "Не удалось загрузить фото офиса", variant: "error" });
-    } finally {
-      event.target.value = "";
-    }
-  };
-
-  const clearNewOfficePhoto = () => {
-    setNewOfficePhoto(null);
-    if (newOfficePhotoInputRef.current) {
-      newOfficePhotoInputRef.current.value = "";
-    }
-  };
-
-  const handleEditOfficePhotoChange = async (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (!file) {
-      return;
-    }
-    if (!validateOfficePhoto(file)) {
-      event.target.value = "";
-      return;
-    }
-    try {
-      const dataUrl = await fileToBase64(file);
-      setEditedOffice((prev) => ({ ...prev, photo: dataUrl }));
-    } catch (error) {
-      console.error("Ошибка при чтении фото офиса:", error);
-      toast({ title: "Не удалось загрузить фото офиса", variant: "error" });
-    } finally {
-      event.target.value = "";
-    }
-  };
-
-  const handleRemoveEditedOfficePhoto = () => {
-    setEditedOffice((prev) => ({ ...prev, photo: null }));
-  };
-
-  const resetEditedOffice = () => {
-    setEditedOffice({
-      name: "",
-      city: "",
-      address: "",
-      photo: null,
-      working_hours_start: "08:00:00",
-      working_hours_end: "18:00:00",
-      auto_track_enabled: false,
-    });
-  };
-
-  const handleCancelOfficeEdit = () => {
-    setEditingOfficeId(null);
-    resetEditedOffice();
-  };
-
   const fetchOffices = useCallback(async () => {
     try {
       const response = await api.get<OfficeType[]>('/offices')
@@ -1619,39 +1460,6 @@ export default function ManagerDashboard({ standaloneManagement = false }: Manag
     void fetchOffices();
     void fetchCategories();
   }, [token, fetchOffices, fetchCategories]);
-
-  const handleAddOffice = async () => {
-    const city = newOfficeCity.trim();
-    const address = newOfficeAddress.trim();
-    const name = newOfficeName.trim();
-
-    // Проверка заполненности всех полей
-    if (!city || !address || !name) {
-      toast({ title: "Пожалуйста, заполните все поля офиса", variant: "error" });
-      return;
-    }
-
-    try {
-      const response = await api.post<OfficeType>("/offices/", {
-        city: city,
-        address: address,
-        name: name,
-        photo: newOfficePhoto || null, // Явно отправляем null если фото нет
-      });
-
-      // Обновляем список офисов
-      setOffices((prev) => [...prev, response.data]);
-
-      // Очищаем поля формы
-      setNewOfficeName("");
-      setNewOfficeAddress("");
-      setNewOfficeCity("");
-      clearNewOfficePhoto();
-    } catch (err) {
-      console.error("Error creating office:", err);
-      toast({ title: "Не удалось создать офис. Пожалуйста, попробуйте снова.", variant: "error" });
-    }
-  };
 
   // Функции для управления категориями
   const handleCreateCategory = async () => {
@@ -1682,16 +1490,6 @@ export default function ManagerDashboard({ standaloneManagement = false }: Manag
   const officeManagementVisible = effectiveTab === "management" && (
     isDesktop ? managementDesktopTab === "offices" : managementSubSection === "offices"
   );
-
-  // Окну архива нужно знать, считают ли у организации места.
-  useEffect(() => {
-    if (!token || !officeManagementVisible) return;
-    const request = new AbortController();
-    void organizationsApi.current(request.signal).then((result) => {
-      if (result.ok) setOfficeUsage(result.data.usage);
-    });
-    return () => request.abort();
-  }, [token, officeManagementVisible]);
 
   const categoryManagementVisible = effectiveTab === "management" && (
     isDesktop ? managementDesktopTab === "categories" : managementSubSection === "categories"
@@ -2092,16 +1890,13 @@ export default function ManagerDashboard({ standaloneManagement = false }: Manag
       setPeriod("month")
       setOffice("all")
       setOffices([])
-      setNewOfficeName("")
-      setNewOfficeCity("")
-      setNewOfficeAddress("")
+      setOfficesRevision((revision) => revision + 1)
       // Фильтры не сбрасываем при обновлении - сохраняем выбранные значения
       // setFilterStatus("all")
       // setFilterType("all")
       setNewUser({ id: 0, full_name: "", phone: "", office_id: 0, role: "", category_id: 0 });
       setSearchInput("")
       searchInputRef.current = "";
-      setEditedOffice({name: "", city: "", address: ""})
       setDistribution({
         total: 0,
         normal: 0,
@@ -2769,280 +2564,8 @@ export default function ManagerDashboard({ standaloneManagement = false }: Manag
               )}
 
               {/* Карточки управления: на десктопе по табу, на мобиле по выбранному подразделу */}
-              {/* Office Management Card */}
-              {officeManagementVisible && (
-              <Card className={mgmtBorderCl ? `border ${mgmtBorderCl} ${mgmtCardCl}` : ""}>
-                <CardHeader>
-                  <CardTitle className={mgmtTitleCl}>Управление офисами</CardTitle>
-                  <CardDescription className={mgmtDescCl}>Добавление и управление офисами компании</CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className={`flex flex-col gap-3 ${isDesktop ? "sm:flex-row sm:gap-2" : ""}`}>
-                    <Input
-                        placeholder="Город нового офиса"
-                        value={newOfficeCity}
-                        onChange={(e) => setNewOfficeCity(e.target.value)}
-                        className={`w-full ${isDesktop ? "sm:flex-1" : ""} ${mgmtInputCl}`}
-                    />
-                    <Input
-                        placeholder="Расположение нового офиса"
-                        value={newOfficeAddress}
-                        onChange={(e) => setNewOfficeAddress(e.target.value)}
-                        className={`w-full ${isDesktop ? "sm:flex-1" : ""} ${mgmtInputCl}`}
-                    />
-                    <Input
-                        placeholder="Название нового офиса"
-                        value={newOfficeName}
-                        onChange={(e) => setNewOfficeName(e.target.value)}
-                        className={`w-full ${isDesktop ? "sm:flex-1" : ""} ${mgmtInputCl}`}
-                    />
-                    <Button
-                        onClick={handleAddOffice}
-                        disabled={!newOfficeName.trim()}
-                        className={`w-full ${isDesktop ? "sm:w-auto" : ""} ${mgmtBtnPrimary || "bg-[#E85D2B] hover:bg-[#E85D2B]/90 text-white"}`}
-                    >
-                      <Plus className="w-4 h-4 mr-2" />
-                      Добавить офис
-                    </Button>
-                  </div>
-                  <div className="space-y-2">
-                    <Label className={`text-sm font-medium ${mgmtLabelCl || "text-muted-foreground"}`}>Фото офиса (опционально)</Label>
-                    <Input
-                      type="file"
-                      accept="image/*"
-                      ref={newOfficePhotoInputRef}
-                      onChange={handleNewOfficePhotoChange}
-                      className={mgmtDark ? "bg-transparent text-white file:text-white" : ""}
-                    />
-                    <p className={`text-xs ${mgmtMutedCl || "text-muted-foreground"}`}>Поддерживаются JPG, PNG или WebP до 2 МБ</p>
-                    {newOfficePhoto ? (
-                      <div className="flex items-center gap-4">
-                        <div className="relative h-24 w-40 overflow-hidden rounded-lg border bg-muted">
-                          <Image
-                            src={newOfficePhoto}
-                            alt="Превью нового офиса"
-                            fill
-                            className="object-cover"
-                            sizes="160px"
-                          />
-                        </div>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          className="text-red-500 hover:text-red-600"
-                          onClick={clearNewOfficePhoto}
-                        >
-                          Удалить фото
-                        </Button>
-                      </div>
-                    ) : null}
-                  </div>
+              {officeManagementVisible && <OfficesSection key={officesRevision} onChanged={fetchOffices} />}
 
-                  <div className="space-y-2">
-                    <Label className={mgmtTitleCl || ""}>Существующие офисы ({offices.length}):</Label>
-                    {offices.length === 0 ? (
-                        <p className={`text-sm italic ${mgmtMutedCl || "text-gray-500"}`}>Нет добавленных офисов.</p>
-                    ) : (
-                        <div className="grid grid-cols-1 gap-2">
-                          {offices.map((officeItem, index) => (
-                              <div
-                                  key={index}
-                                  className={`flex flex-col justify-between items-stretch p-3 rounded-lg border space-y-2 sm:space-y-0 ${mgmtRowCl} ${isDesktop && !mgmtDark ? "sm:flex-row sm:items-center" : ""}`}
-                              >
-                                {editingOfficeId === officeItem.id ? (
-                                    <div className="w-full space-y-3">
-                                      <div className={`flex flex-col gap-2 ${isDesktop ? "sm:flex-row" : ""}`}>
-                                        <Input
-                                            value={editedOffice.name}
-                                            onChange={(e) =>
-                                                setEditedOffice({ ...editedOffice, name: e.target.value })
-                                            }
-                                            placeholder="Название офиса"
-                                            className={`w-full ${isDesktop ? "sm:flex-1" : ""} ${mgmtInputCl}`}
-                                        />
-                                        <Input
-                                            value={editedOffice.city}
-                                            onChange={(e) =>
-                                                setEditedOffice({ ...editedOffice, city: e.target.value })
-                                            }
-                                            placeholder="Город"
-                                            className={`w-full ${isDesktop ? "sm:flex-1" : ""} ${mgmtInputCl}`}
-                                        />
-                                        <Input
-                                            value={editedOffice.address}
-                                            onChange={(e) =>
-                                                setEditedOffice({ ...editedOffice, address: e.target.value })
-                                            }
-                                            placeholder="Адрес"
-                                            className={`w-full ${isDesktop ? "sm:flex-1" : ""} ${mgmtInputCl}`}
-                                        />
-                                      </div>
-                                      <div className={`flex flex-col gap-2 ${isDesktop ? "sm:flex-row" : ""}`}>
-                                        <div className="flex-1">
-                                          <Label className={`text-sm font-medium mb-1 block ${mgmtLabelCl || ""}`}>Начало рабочих часов</Label>
-                                          <Input
-                                            type="time"
-                                            value={editedOffice.working_hours_start?.substring(0, 5) || "08:00"}
-                                            onChange={(e) => {
-                                              const timeValue = e.target.value + ":00";
-                                              setEditedOffice({ ...editedOffice, working_hours_start: timeValue });
-                                            }}
-                                            className={`w-full ${mgmtInputCl}`}
-                                          />
-                                        </div>
-                                        <div className="flex-1">
-                                          <Label className={`text-sm font-medium mb-1 block ${mgmtLabelCl || ""}`}>Конец рабочих часов</Label>
-                                          <Input
-                                            type="time"
-                                            value={editedOffice.working_hours_end?.substring(0, 5) || "18:00"}
-                                            onChange={(e) => {
-                                              const timeValue = e.target.value + ":00";
-                                              setEditedOffice({ ...editedOffice, working_hours_end: timeValue });
-                                            }}
-                                            className={`w-full ${mgmtInputCl}`}
-                                          />
-                                        </div>
-                                      </div>
-                                      <div className="flex items-center gap-2">
-                                        <input
-                                          type="checkbox"
-                                          id={`auto-track-${officeItem.id}`}
-                                          checked={editedOffice.auto_track_enabled || false}
-                                          onChange={(e) =>
-                                            setEditedOffice({ ...editedOffice, auto_track_enabled: e.target.checked })
-                                          }
-                                          className={`h-4 w-4 rounded border-gray-300 ${mgmtDark ? "text-[#E85D2B] focus:ring-[#E85D2B]" : "text-[#114A65] focus:ring-[#114A65]"}`}
-                                        />
-                                        <Label htmlFor={`auto-track-${officeItem.id}`} className={`text-sm font-medium cursor-pointer ${mgmtLabelCl || ""}`}>
-                                          Автоматическое отслеживание активности
-                                        </Label>
-                                      </div>
-                                      <div className="space-y-2">
-                                        <Label className={`text-sm font-medium ${mgmtLabelCl || "text-muted-foreground"}`}>Фото офиса</Label>
-                                        <Input
-                                          type="file"
-                                          accept="image/*"
-                                          onChange={handleEditOfficePhotoChange}
-                                          className={mgmtDark ? "text-white" : ""}
-                                        />
-                                        <p className={`text-xs ${mgmtMutedCl || "text-muted-foreground"}`}>Поддерживаются JPG, PNG или WebP до 2 МБ</p>
-                                        {editedOffice.photo ? (
-                                          <div className="flex items-center gap-4">
-                                            <div className="relative h-24 w-40 overflow-hidden rounded-lg border bg-muted">
-                                              <Image
-                                                src={editedOffice.photo}
-                                                alt={`Фото ${editedOffice.name || officeItem.name}`}
-                                                fill
-                                                className="object-cover"
-                                                sizes="160px"
-                                              />
-                                            </div>
-                                            <Button
-                                              type="button"
-                                              variant="ghost"
-                                              className="text-red-500 hover:text-red-600"
-                                              onClick={handleRemoveEditedOfficePhoto}
-                                            >
-                                              Удалить фото
-                                            </Button>
-                                          </div>
-                                        ) : null}
-                                      </div>
-                                      <div className={`flex flex-col gap-2 ${isDesktop ? "sm:flex-row" : ""}`}>
-                                        <Button
-                                            onClick={() => handleUpdateOffice(officeItem.id)}
-                                            className={`w-full ${isDesktop ? "sm:w-auto" : ""} ${mgmtDark ? "bg-[#E85D2B] hover:bg-[#E85D2B]/90 text-white" : "bg-green-600 hover:bg-green-700"}`}
-                                        >
-                                          Сохранить
-                                        </Button>
-                                        <Button
-                                            variant="ghost"
-                                            onClick={handleCancelOfficeEdit}
-                                            className={`w-full ${isDesktop ? "sm:w-auto" : ""} ${mgmtDark ? "text-white/70 hover:bg-white/10" : ""}`}
-                                        >
-                                          Отмена
-                                        </Button>
-                                      </div>
-                                    </div>
-                                ) : (
-                                    <>
-                                      <div className={`flex w-full flex-col gap-3 sm:flex-row ${mgmtTextCl}`}>
-                                        <div className="flex-1 min-w-0">
-                                        <div className="text-lg font-semibold">{officeItem.name}</div>
-                                        <div className={`text-sm ${mgmtMutedCl}`}>
-                                          Город: <span className="font-medium">{officeItem.city}</span>
-                                        </div>
-                                        <div className={`text-sm ${mgmtMutedCl}`}>
-                                          Адрес: <span className="font-medium">{officeItem.address}</span>
-                                        </div>
-                                        {officeItem.working_hours_start && officeItem.working_hours_end && (
-                                          <div className={`text-sm ${mgmtMutedCl}`}>
-                                            Рабочие часы: <span className="font-medium">
-                                              {officeItem.working_hours_start.substring(0, 5)} - {officeItem.working_hours_end.substring(0, 5)}
-                                            </span>
-                                          </div>
-                                        )}
-                                        <div className={`text-sm ${mgmtMutedCl}`}>
-                                          Автотрекинг: <span className="font-medium">
-                                            {officeItem.auto_track_enabled ? "Включен" : "Выключен"}
-                                          </span>
-                                        </div>
-                                        </div>
-                                        {officeItem.photo ? (
-                                          <div className="relative h-24 w-full sm:w-48 overflow-hidden rounded-lg border bg-muted shrink-0">
-                                            <Image
-                                              src={officeItem.photo}
-                                              alt={`Фото ${officeItem.name}`}
-                                              fill
-                                              className="object-cover"
-                                              sizes="190px"
-                                            />
-                                          </div>
-                                        ) : null}
-                                      </div>
-                                      <div className={`flex flex-col gap-2 sm:flex-row sm:gap-2 w-full sm:w-auto sm:justify-end ${!isDesktop ? "mt-2" : ""}`}>
-                                        <Button
-                                            variant="outline"
-                                            size="sm"
-                                            onClick={() => {
-                                              setEditingOfficeId(officeItem.id);
-                                              setEditedOffice({
-                                                name: officeItem.name,
-                                                city: officeItem.city,
-                                                address: officeItem.address,
-                                                photo: officeItem.photo ?? null,
-                                                working_hours_start: officeItem.working_hours_start ?? "08:00:00",
-                                                working_hours_end: officeItem.working_hours_end ?? "18:00:00",
-                                                auto_track_enabled: officeItem.auto_track_enabled ?? false,
-                                              });
-                                            }}
-                                            className={`bg-transparent sm:w-auto ${mgmtDark ? "border-white/10 text-white hover:bg-white/10" : ""}`}
-                                        >
-                                          ✎ Редактировать
-                                        </Button>
-                                        <Button
-                                            variant="outline"
-                                            size="sm"
-                                            onClick={() => setOfficeToArchive(officeItem)}
-                                            className={`bg-transparent sm:w-auto ${mgmtDark ? "border-white/10 text-white hover:bg-white/10" : ""}`}
-                                        >
-                                          <Archive className="w-4 h-4 mr-1 inline" />
-                                          В архив
-                                        </Button>
-                                      </div>
-                                    </>
-                                )}
-                              </div>
-                          ))}
-                        </div>
-                    )}
-                  </div>
-                </CardContent>
-
-              </Card>
-              )}
-
-              {/* Управление категориями услуг */}
               {((isDesktop && managementDesktopTab === "categories") || (!isDesktop && managementSubSection === "categories")) && !canEditCategories && (
               <Card className={mgmtBorderCl ? `border ${mgmtBorderCl} ${mgmtCardCl}` : ""}>
                 <CardHeader>
@@ -4318,15 +3841,6 @@ export default function ManagerDashboard({ standaloneManagement = false }: Manag
           message={rejectModal.message}
           duration={rejectModal.duration}
       />
-
-      {officeToArchive && (
-        <ArchiveOfficeWindow
-          office={officeToArchive}
-          usage={officeUsage}
-          refresh={fetchOffices}
-          onClose={() => setOfficeToArchive(null)}
-        />
-      )}
 
       {/* Unified Delete Confirmation Modals */}
       <DeleteConfirmationModal
