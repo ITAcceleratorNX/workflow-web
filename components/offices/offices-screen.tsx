@@ -13,10 +13,11 @@ import { useIsDesktop } from "@/hooks/use-media-query";
 import type { RequestFailure } from "@/lib/api-errors";
 import type { ApiResponse } from "@/lib/api-transport";
 import { officesApi } from "@/lib/offices-api";
-import { archiveConsequences, asSentence, officeTitle, placeTaken, restoreConsequences } from "@/lib/offices/texts";
+import { asSentence, officeTitle, placeTaken, restoreConsequences } from "@/lib/offices/texts";
 import type { ManagedOffice, OfficeBoard } from "@/lib/offices/types";
 import type { OfficeUsage } from "@/lib/organizations/types";
 import { reveal } from "@/lib/reveal";
+import { ArchiveOfficeWindow } from "./archive-office-window";
 import { ActiveOfficeCard, ArchivedOfficeCard } from "./office-cards";
 import { ChangeOfficeWindow, CreateOfficeWindow } from "./office-form-window";
 import { OfficeUsageCounter } from "./office-usage";
@@ -195,17 +196,7 @@ function Offices({ board: { active, archived, usage, refusal }, outdated, refres
         <ChangeOfficeWindow office={action.office} thenRefresh={thenRefresh} onClose={close} onRefused={refresh} />
       ) : null}
       {action?.kind === "archive" ? (
-        <ConfirmWindow
-          title={`Перенести ${officeTitle(action.office.name)} в архив?`}
-          text={archiveConsequences(action.usage)}
-          label="В архив"
-          savingLabel="Перенос…"
-          failed="Не удалось перенести БЦ в архив. Повторите попытку."
-          send={async () => thenRefresh(await officesApi.archive(action.office.id))}
-          onDone={close}
-          onRefused={refresh}
-          onClose={close}
-        />
+        <ArchiveOfficeWindow office={action.office} usage={action.usage} refresh={refresh} onClose={close} />
       ) : null}
       {action?.kind === "restore" ? (
         <ConfirmWindow

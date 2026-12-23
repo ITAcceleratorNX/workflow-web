@@ -15,6 +15,7 @@ import Image from "next/image"
 
 import {
   AlertTriangle,
+  Archive,
   BarChart3,
   Calendar as CalendarLucid,
   CheckCircle,
@@ -64,6 +65,9 @@ const LogsViewer = dynamic(() => import("@/components/logs-viewer").then(mod => 
   loading: () => <div className="text-center py-8">Загрузка логов...</div>
 });
 import {DeleteConfirmationModal} from "@/components/DeleteConfirmationModal";
+import { ArchiveOfficeWindow } from "@/components/offices/archive-office-window";
+import { organizationsApi } from "@/lib/organizations-api";
+import type { OfficeUsage } from "@/lib/organizations/types";
 import {IconInfoModal} from "@/components/IconInfoModal";
 import {getSubRequestDisplayId} from "@/lib/subRequestUtils";
 import { createClickableRequestIds } from '@/lib/notificationUtils';
@@ -218,10 +222,10 @@ export default function ManagerDashboard({ standaloneManagement = false }: Manag
   const [isDeleteLoading, setIsDeleteLoading] = useState(false);
   const [formErrors, setFormErrors] = useState<string | null>(null);
   const [currentUserId, setCurrentUserId] = useState<number | null>(null);
-  const [officeToDelete, setOfficeToDelete] = useState<OfficeType | null>(null)
+  const [officeToArchive, setOfficeToArchive] = useState<OfficeType | null>(null)
+  const [officeUsage, setOfficeUsage] = useState<OfficeUsage>()
   const [requestToDelete, setRequestToDelete] = useState<Request | null>(null)
   const [showDeleteRequestModal, setShowDeleteRequestModal] = useState(false)
-  const [showDeleteOfficeModal, setShowDeleteOfficeModal] = useState(false)
   
   // Состояния для редактирования заявок
   const [editableRequestType, setEditableRequestType] = useState<string>("")
@@ -1649,16 +1653,6 @@ export default function ManagerDashboard({ standaloneManagement = false }: Manag
     }
   };
 
-  const handleRemoveOffice = async (id: number) => {
-    try {
-      const response = await api.delete(`/offices/${id}`)
-      console.log(response.data)
-      setOffices((prev) => prev.filter((office) => office.id !== id))
-    } catch (err) {
-      console.log(err)
-    }
-  }
-
   // Функции для управления категориями
   const handleCreateCategory = async () => {
     if (!newCategoryName.trim()) return;
@@ -1684,6 +1678,20 @@ export default function ManagerDashboard({ standaloneManagement = false }: Manag
       setIsCreatingCategory(false);
     }
   }
+
+  const officeManagementVisible = effectiveTab === "management" && (
+    isDesktop ? managementDesktopTab === "offices" : managementSubSection === "offices"
+  );
+
+  // Окну архива нужно знать, считают ли у организации места.
+  useEffect(() => {
+    if (!token || !officeManagementVisible) return;
+    const request = new AbortController();
+    void organizationsApi.current(request.signal).then((result) => {
+      if (result.ok) setOfficeUsage(result.data.usage);
+    });
+    return () => request.abort();
+  }, [token, officeManagementVisible]);
 
   const categoryManagementVisible = effectiveTab === "management" && (
     isDesktop ? managementDesktopTab === "categories" : managementSubSection === "categories"
@@ -2762,7 +2770,7 @@ export default function ManagerDashboard({ standaloneManagement = false }: Manag
 
               {/* Карточки управления: на десктопе по табу, на мобиле по выбранному подразделу */}
               {/* Office Management Card */}
-              {((isDesktop && managementDesktopTab === "offices") || (!isDesktop && managementSubSection === "offices")) && (
+              {officeManagementVisible && (
               <Card className={mgmtBorderCl ? `border ${mgmtBorderCl} ${mgmtCardCl}` : ""}>
                 <CardHeader>
                   <CardTitle className={mgmtTitleCl}>Управление офисами</CardTitle>
@@ -3012,18 +3020,15 @@ export default function ManagerDashboard({ standaloneManagement = false }: Manag
                                         >
                                           ✎ Редактировать
                                         </Button>
-                                            <Button
-                                                variant="ghost"
-                                                size="sm"
-                                            onClick={() => {
-                                              setOfficeToDelete(officeItem);
-                                              setShowDeleteOfficeModal(true);
-                                            }}
-                                                className={`w-full sm:w-auto text-red-500 hover:text-red-400 ${mgmtDark ? "hover:bg-red-500/10" : "hover:bg-red-50 hover:text-red-700"}`}
-                                            >
-                                              <Trash2 className="w-4 h-4 mr-1 inline" />
-                                              Удалить
-                                            </Button>
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() => setOfficeToArchive(officeItem)}
+                                            className={`bg-transparent sm:w-auto ${mgmtDark ? "border-white/10 text-white hover:bg-white/10" : ""}`}
+                                        >
+                                          <Archive className="w-4 h-4 mr-1 inline" />
+                                          В архив
+                                        </Button>
                                       </div>
                                     </>
                                 )}
@@ -4314,24 +4319,16 @@ export default function ManagerDashboard({ standaloneManagement = false }: Manag
           duration={rejectModal.duration}
       />
 
-      {/* Unified Delete Confirmation Modals */}
-      <DeleteConfirmationModal
-        isOpen={showDeleteOfficeModal && !!officeToDelete}
-        onClose={() => {
-          setShowDeleteOfficeModal(false);
-          setOfficeToDelete(null);
-        }}
-        onConfirm={() => {
-          if (officeToDelete) {
-            handleRemoveOffice(officeToDelete.id);
-            setOfficeToDelete(null);
-            setShowDeleteOfficeModal(false);
-          }
-        }}
-        title="Удалить офис?"
-        description={`Это действие нельзя отменить. Удалить офис ${officeToDelete?.name}?`}
-      />
+      {officeToArchive && (
+        <ArchiveOfficeWindow
+          office={officeToArchive}
+          usage={officeUsage}
+          refresh={fetchOffices}
+          onClose={() => setOfficeToArchive(null)}
+        />
+      )}
 
+      {/* Unified Delete Confirmation Modals */}
       <DeleteConfirmationModal
         isOpen={showDeleteUserModal && !!userToDelete}
         onClose={() => {

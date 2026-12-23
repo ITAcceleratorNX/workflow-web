@@ -96,7 +96,7 @@ test('names the business centre once, whatever its name is', () => {
 
 test('tells what the archive and the restoration will change', () => {
   assert.match(archiveConsequences(usage(3, 3)), /История сохранится\. Освободится одно место\.$/);
-  assert.match(archiveConsequences(usage(5, null)), /История сохранится\.$/);
+  for (const places of [usage(5, null), undefined]) assert.match(archiveConsequences(places), /История сохранится\.$/);
   const next = (active, limit) => restoreConsequences(usage(active, limit)).split('настройками.')[1].trim();
   assert.deepEqual(
     [next(2, 3), next(0, 3), next(4, 8), next(10, 30), next(20, 30), next(5, null)],
