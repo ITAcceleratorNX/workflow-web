@@ -9,6 +9,7 @@ import { createStore } from 'zustand/vanilla';
 import { persist, createJSONStorage } from 'zustand/middleware';
 import ts from 'typescript';
 import { completeAuthHydration } from '../lib/auth-hydration.ts';
+import { forgetSavedLists } from '../lib/saved-lists.ts';
 
 const savedAuth = { user: { id: 7 }, token: 'test-token', role: 'client' };
 const serialized = JSON.stringify({ state: savedAuth, version: 0 });
@@ -64,6 +65,7 @@ test('server markup defers protected descendants even with saved auth', async ()
   vm.runInNewContext(code, {
     module: loaded, exports: loaded.exports,
     require: (id) => id === '@/lib/auth-hydration' ? { completeAuthHydration }
+      : id === '@/lib/saved-lists' ? { forgetSavedLists }
       : id === '@/stores/useAuthStore' ? { useAuthStore: store } : require(id),
   });
   let protectedRenders = 0;

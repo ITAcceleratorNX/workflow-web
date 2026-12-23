@@ -40,23 +40,13 @@ export default function ExecutorManagementLayout({
     return () => document.body.classList.remove("admin-management-mobile");
   }, [pathname, isDesktop]);
 
-  const handleLogout = async () => {
-    try {
-      // Сессию завершает и сервер: refresh-токен больше не продлит вход.
-      await signOut();
-      router.push("/login");
-    } catch (error) {
-      console.error("Logout failed:", error);
-    }
-  };
-
   if (!hydrated || !user) {
     return null;
   }
 
   return (
     <>
-      <Header handleLogout={handleLogout} notificationCount={0} role="Исполнитель" />
+      <Header handleLogout={() => void signOut()} notificationCount={0} role="Исполнитель" />
       <MobileRoleShell>{children}</MobileRoleShell>
     </>
   );

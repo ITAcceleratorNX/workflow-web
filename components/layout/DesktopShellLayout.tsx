@@ -1,8 +1,6 @@
 "use client";
 
 import React from "react";
-import { useRouter } from "next/navigation";
-import { useAuthStore } from "@/stores/useAuthStore";
 import { signOut } from "@/lib/session";
 import { useIsDesktop } from "@/hooks/use-media-query";
 import { useDesktopSidebarCollapsed } from "@/hooks/use-desktop-sidebar";
@@ -25,7 +23,9 @@ export interface DesktopShellLayoutProps {
   profileHref: string;
   requestsPathForNotification: string;
   /** С какой организацией идёт работа: плашка в шапке. */
-  organizationName?: string;
+  organization?: React.ReactNode;
+  /** Обёртка содержимого каждой страницы, например с баннером над ним. */
+  frame?: (content: React.ReactNode) => React.ReactNode;
   shellClassName?: string;
 }
 
@@ -39,19 +39,13 @@ export function DesktopShellLayout({
   headerRole,
   profileHref,
   requestsPathForNotification,
-  organizationName,
+  organization,
+  frame,
   shellClassName,
 }: DesktopShellLayoutProps) {
-  const router = useRouter();
   const isDesktop = useIsDesktop();
   const { collapsed: sidebarCollapsed, toggle: handleSidebarToggle } =
     useDesktopSidebarCollapsed(sidebarStorageKey);
-
-  const handleLogout = async () => {
-    // Сессию завершает и сервер: refresh-токен больше не продлит вход.
-    await signOut();
-    router.push("/login");
-  };
 
   if (!isDesktop) {
     return <>{children}</>;
@@ -78,16 +72,16 @@ export function DesktopShellLayout({
         )}
       >
         <Header
-          handleLogout={handleLogout}
+          handleLogout={() => void signOut()}
           role={headerRole}
           variant="dark"
           profileHref={profileHref}
           requestsPathForNotification={requestsPathForNotification}
-          organizationName={organizationName}
+          organization={organization}
         />
         <div className="flex-1 flex min-h-0">
           <main className="flex-1 overflow-auto min-h-0 bg-[#1A1A1A] desktop-main-content">
-            {children}
+            {frame ? frame(children) : children}
           </main>
           {rightSlot && (
             <aside className="hidden lg:flex w-80 shrink-0 border-l border-white/10 overflow-auto">

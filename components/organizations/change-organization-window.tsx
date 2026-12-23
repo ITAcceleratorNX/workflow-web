@@ -1,6 +1,8 @@
 "use client";
 
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { useAdminPanelEntry } from "@/hooks/use-admin-panel-entry";
 import { useOrganizationForm } from "@/hooks/use-organization-form";
 import { organizationsApi } from "@/lib/organizations-api";
 import { officesOverLimit } from "@/lib/organizations/card";
@@ -25,6 +27,7 @@ export function ChangeOrganizationWindow({ organization, onClose, onChanged, onR
     onDone: onChanged,
     onRefused,
   });
+  const panel = useAdminPanelEntry(organization.id, onRefused);
   const excess = officesOverLimit(organization.usage, fields.office_limit);
   const limit = field("office_limit");
 
@@ -36,6 +39,21 @@ export function ChangeOrganizationWindow({ organization, onClose, onChanged, onR
         {excess ? <Notice tone="failed">Сначала архивируйте {excess} БЦ</Notice> : null}
         {message ? <Notice tone="failed">{message}</Notice> : null}
         <WindowSubmit label="Сохранить" savingLabel="Сохранение…" saving={saving} disabled={excess > 0} onCancel={onClose} />
+        {excess ? (
+          <>
+            {panel.message ? <Notice tone="failed">{panel.message}</Notice> : null}
+            <Button
+              type="button"
+              variant="org-raised"
+              size="org-window"
+              className="self-start"
+              disabled={panel.entering}
+              onClick={panel.enter}
+            >
+              Управление объектами
+            </Button>
+          </>
+        ) : null}
       </WindowForm>
     </OrganizationWindow>
   );

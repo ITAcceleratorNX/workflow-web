@@ -10,6 +10,13 @@ export interface OfficeUsage {
   available: number | null;
 }
 
+/** Организация в ответе на её выбор и на вход в панель. */
+export interface OrganizationReference {
+  id: number;
+  name: string;
+  status: OrganizationStatus;
+}
+
 export interface OrganizationAdmin {
   id: number;
   full_name: string;
@@ -24,10 +31,7 @@ export interface OrganizationAdminContact extends OrganizationAdmin {
 }
 
 /** Организация в списке. */
-export interface OrganizationSummary {
-  id: number;
-  name: string;
-  status: OrganizationStatus;
+export interface OrganizationSummary extends OrganizationReference {
   usage: OfficeUsage;
   users_count: number;
   admins: OrganizationAdmin[];

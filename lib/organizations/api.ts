@@ -8,12 +8,20 @@ import type {
   NextAdministrator,
   OrganizationCard,
   OrganizationChange,
+  OrganizationReference,
   OrganizationSummary,
 } from "./types";
 
 /** API организаций для Руководителя. Транспорт подставляет `lib/organizations-api.ts`, тесты — свой. */
 export function createOrganizationsApi(transport: ApiTransport) {
+  const visit = (id: number, action: string) => transport<OrganizationReference>(`/organizations/${id}/${action}`, { method: "POST" });
   return {
+    /** Организация, с которой идёт работа: выбранная, а у Администратора своя. */
+    current: (signal?: AbortSignal) => transport<OrganizationReference>("/organizations/current", { signal }),
+    /** Выбор, вход в панель и выход из неё сервис только записывает в журнал: дальше организацию называют заголовки. */
+    select: (id: number) => visit(id, "select"),
+    openPanel: (id: number) => visit(id, "panel/open"),
+    closePanel: (id: number) => visit(id, "panel/close"),
     /** Все организации платформы одним ответом, первой — TMK. */
     list: (signal?: AbortSignal) => transport<OrganizationSummary[]>("/organizations", { signal }),
     card: (id: number, signal?: AbortSignal) => transport<OrganizationCard>(`/organizations/${id}`, { signal }),

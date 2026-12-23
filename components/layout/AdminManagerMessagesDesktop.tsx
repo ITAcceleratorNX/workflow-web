@@ -12,6 +12,7 @@ export function AdminManagerMessagesDesktop({ canRespond }: AdminManagerMessages
   return (
     <div className="h-full flex flex-col bg-[#1A1A1A]">
       <div
+        data-title-bar
         className="sticky top-0 z-10 shrink-0 px-4 py-3 border-b border-white/10"
       >
         <h1 className="font-semibold text-2xl text-white">Сообщения</h1>

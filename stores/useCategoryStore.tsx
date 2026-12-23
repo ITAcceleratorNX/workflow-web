@@ -1,5 +1,4 @@
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
 import { api } from "@/lib/api";
 
 interface ServiceSubcategory {
@@ -28,53 +27,47 @@ interface CategoryState {
   deleteSubcategory: (subcategoryId: number) => Promise<void>;
 }
 
-export const useCategoryStore = create<CategoryState>()(
-  persist(
-    (set, get) => ({
-      categories: [],
+/** Категории организации живут только в памяти страницы. */
+export const useCategoryStore = create<CategoryState>()((set, get) => ({
+  categories: [],
 
-      fetchCategories: async () => {
-        try {
-          const { data } = await api.get<Category[]>("/service-categories");
-          set({ categories: data });
-        } catch (error) {
-          console.error("Ошибка загрузки категорий:", error);
-        }
-      },
-
-      clearCategories: () => set({ categories: [] }),
-
-      updateCategories: (updater) =>
-        set((state) => ({
-          categories:
-            typeof updater === "function"
-              ? updater(state.categories)
-              : updater,
-        })),
-
-      // Методы для работы с подкатегориями
-      createSubcategory: async (subcategoryData) => {
-        try {
-          await api.post("/service-categories/subcategories", subcategoryData);
-        } catch (error) {
-          console.error("Ошибка создания подкатегории:", error);
-          throw error;
-        }
-        await get().fetchCategories();
-      },
-
-      deleteSubcategory: async (subcategoryId) => {
-        try {
-          await api.delete(`/service-categories/subcategories/${subcategoryId}`);
-        } catch (error) {
-          console.error("Ошибка удаления подкатегории:", error);
-          throw error;
-        }
-        await get().fetchCategories();
-      },
-    }),
-    {
-      name: "categories-storage", // ключ для localStorage
+  fetchCategories: async () => {
+    try {
+      const { data } = await api.get<Category[]>("/service-categories");
+      set({ categories: data });
+    } catch (error) {
+      console.error("Ошибка загрузки категорий:", error);
     }
-  )
-);
+  },
+
+  clearCategories: () => set({ categories: [] }),
+
+  updateCategories: (updater) =>
+    set((state) => ({
+      categories:
+        typeof updater === "function"
+          ? updater(state.categories)
+          : updater,
+    })),
+
+  // Методы для работы с подкатегориями
+  createSubcategory: async (subcategoryData) => {
+    try {
+      await api.post("/service-categories/subcategories", subcategoryData);
+    } catch (error) {
+      console.error("Ошибка создания подкатегории:", error);
+      throw error;
+    }
+    await get().fetchCategories();
+  },
+
+  deleteSubcategory: async (subcategoryId) => {
+    try {
+      await api.delete(`/service-categories/subcategories/${subcategoryId}`);
+    } catch (error) {
+      console.error("Ошибка удаления подкатегории:", error);
+      throw error;
+    }
+    await get().fetchCategories();
+  },
+}));

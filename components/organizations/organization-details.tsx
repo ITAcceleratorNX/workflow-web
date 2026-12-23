@@ -1,10 +1,15 @@
 "use client";
 
 import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { useAdminPanelEntry } from "@/hooks/use-admin-panel-entry";
 import { organizationsApi } from "@/lib/organizations-api";
 import { appointmentNotice } from "@/lib/organizations/card";
 import type { AppointedAdministrator, IssuedPassword, OrganizationCard } from "@/lib/organizations/types";
 import { reveal } from "@/lib/reveal";
+import { renamed } from "@/lib/workspace";
+import { workspaceSwitch } from "@/lib/workspace-switch";
+import { useAuthStore } from "@/stores/useAuthStore";
 import { ChangeOrganizationWindow } from "./change-organization-window";
 import { ConfirmWindow } from "./confirm-window";
 import { AccessPanel, AdministratorsPanel, OfficesPanel } from "./organization-panels";
@@ -33,6 +38,7 @@ export function OrganizationDetails({ organization, onChanged, onStale }: Organi
   const [action, setAction] = useState<CardAction | null>(null);
   const [password, setPassword] = useState<ShownPassword | null>(null);
   const [notice, setNotice] = useState("");
+  const panel = useAdminPanelEntry(organization.id, onStale);
 
   const start = (next: CardAction) => {
     setNotice("");
@@ -45,6 +51,16 @@ export function OrganizationDetails({ organization, onChanged, onStale }: Organi
     setNotice(message);
   };
 
+  /** С этой организацией могли работать: в шапке — её новое название, а у заблокированной выбор снимается. */
+  const showChanged = (changed: OrganizationCard) => {
+    finish(changed);
+    const { workspace, setWorkspace } = useAuthStore.getState();
+    if (workspace?.organizationId === changed.id) setWorkspace(renamed(workspace, changed));
+  };
+  const showBlocked = (blocked: OrganizationCard) => {
+    finish(blocked);
+    workspaceSwitch.release(blocked.id);
+  };
   const showReplaced = (replaced: AppointedAdministrator, isNewPerson: boolean) => {
     const { temporary_password, ...card } = replaced;
     finish(card, appointmentNotice(replaced, isNewPerson));
@@ -62,10 +78,18 @@ export function OrganizationDetails({ organization, onChanged, onStale }: Organi
 
   return (
     <>
-      <header className="flex min-h-[35px] items-center gap-3">
-        <h1 className="min-w-0 break-words text-[26px] font-semibold leading-[35px]">{name}</h1>
-        <OrganizationStatusBadge status={status} />
+      <header className="flex min-h-[35px] flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <h1 className="min-w-0 break-words text-[26px] font-semibold leading-[35px]">{name}</h1>
+          <OrganizationStatusBadge status={status} />
+        </div>
+        {status === "active" ? (
+          <Button variant="org-accent" size="org" disabled={panel.entering} onClick={panel.enter}>
+            Открыть панель Администратора
+          </Button>
+        ) : null}
       </header>
+      {panel.message ? <Notice tone="failed">{panel.message}</Notice> : null}
       <AdministratorsPanel
         organization={organization}
         onReplace={editable ? () => start("replace") : undefined}
@@ -82,7 +106,7 @@ export function OrganizationDetails({ organization, onChanged, onStale }: Organi
       ) : null}
 
       {action === "change" ? (
-        <ChangeOrganizationWindow organization={organization} onClose={close} onChanged={finish} onRefused={onStale} />
+        <ChangeOrganizationWindow organization={organization} onClose={close} onChanged={showChanged} onRefused={onStale} />
       ) : null}
       {action === "replace" ? (
         <ReplaceAdministratorWindow organization={organization} onClose={close} onReplaced={showReplaced} onRefused={onStale} />
@@ -109,7 +133,7 @@ export function OrganizationDetails({ organization, onChanged, onStale }: Organi
           savingLabel="Блокировка…"
           failed="Не удалось заблокировать организацию. Повторите попытку."
           send={() => organizationsApi.block(id)}
-          onDone={finish}
+          onDone={showBlocked}
           onRefused={onStale}
           onClose={close}
         />

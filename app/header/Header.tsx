@@ -25,7 +25,7 @@ interface HeaderProps {
      */
     requestsPathForNotification?: string;
     /** С какой организацией идёт работа: плашка перед уведомлениями. */
-    organizationName?: string;
+    organization?: React.ReactNode;
 }
 
 const Header: React.FC<HeaderProps> = ({
@@ -34,7 +34,7 @@ const Header: React.FC<HeaderProps> = ({
                                            role = "Клиент",
                                            variant = "default",
                                            profileHref,
-                                           organizationName,
+                                           organization,
                                        }) => {
     const router = useRouter();
     const user = useAuthStore((s) => s.user);
@@ -81,14 +81,7 @@ const Header: React.FC<HeaderProps> = ({
                         </div>
                         {/* DESKTOP */}
                         <div className="hidden md:flex min-w-0 flex-row space-x-3 items-center">
-                            {organizationName ? (
-                                <span
-                                    title={organizationName}
-                                    className="flex h-[41px] min-w-0 max-w-[240px] items-center rounded-[10px] border border-white/[0.08] bg-[#2C2C2E] px-3.5 text-sm font-semibold text-white"
-                                >
-                                    <span className="truncate">{organizationName}</span>
-                                </span>
-                            ) : null}
+                            {organization}
                             {variant === "dark" ? (
                                 <Popover open={notificationsOpen} onOpenChange={handleNotificationsOpenChange}>
                                     <PopoverTrigger asChild>

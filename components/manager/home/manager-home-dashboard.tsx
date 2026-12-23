@@ -1091,22 +1091,6 @@ export default function ManagerDashboard({ standaloneManagement = false }: Manag
     return () => requestObserver.disconnect();
   }, [loading, hasMore, page, token, fetchRequests]);
 
-  const handleLogout = async () => {
-    try {
-      clearNotifications()
-      // Сессию завершает и сервер: refresh-токен больше не продлит вход.
-      await signOut()
-      useStatsStore.getState().resetStats()
-      clearRequests()
-      clearCategories()
-
-      setIsLoggedIn(false)
-      router.push("/login")
-    } catch (error) {
-      console.error("Logout failed:", error)
-    }
-  }
-
   const handleDeleteRequest = (request: Request) => {
     setRequestToDelete(request)
     setShowDeleteRequestModal(true);
@@ -2264,7 +2248,7 @@ export default function ManagerDashboard({ standaloneManagement = false }: Manag
     <>
       {!isDesktop && (
         <Header
-            handleLogout={handleLogout}
+            handleLogout={() => void signOut()}
             notificationCount={notifications.length}
             role="Руководитель"
           />

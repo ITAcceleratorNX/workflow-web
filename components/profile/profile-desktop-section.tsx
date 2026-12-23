@@ -22,6 +22,7 @@ export function ProfileDesktopSection() {
   const profile = useProfilePage();
   const {
     user,
+    workingRole,
     email,
     setEmail,
     verificationCode,
@@ -382,7 +383,7 @@ export function ProfileDesktopSection() {
                 <h2 className="text-base font-semibold text-white border-b border-white/10 pb-2 mb-4">
                   История операций
                 </h2>
-                <LogsViewer userRole={user.role || "admin-worker"} isDesktop dark />
+                <LogsViewer userRole={workingRole || "admin-worker"} isDesktop dark />
               </div>
             </TabsContent>
           )}

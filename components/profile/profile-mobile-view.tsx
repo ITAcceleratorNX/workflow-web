@@ -33,6 +33,7 @@ export function ProfileMobileView({
   onTabChange,
   user,
   role,
+  workingRole,
   isEditingProfile,
   setIsEditingProfile,
   email,
@@ -276,10 +277,10 @@ export function ProfileMobileView({
           </div>
         )}
 
-        {activeTab === "logs" && role && ROLES_WITH_LOGS.includes(role as (typeof ROLES_WITH_LOGS)[number]) && (
+        {activeTab === "logs" && workingRole && ROLES_WITH_LOGS.includes(workingRole as (typeof ROLES_WITH_LOGS)[number]) && (
           <div className="rounded-xl border border-[#212121] p-5">
             <h2 className="text-lg font-semibold text-white mb-2">Логи действий</h2>
-            <LogsViewer userRole={role} isDesktop={false} dark />
+            <LogsViewer userRole={workingRole} isDesktop={false} dark />
           </div>
         )}
       </div>
