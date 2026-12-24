@@ -9,7 +9,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { LogsViewer } from "@/components/logs-viewer";
-import { ROLE_TRANSLATIONS } from "@/constants/profile";
+import { getRoleLabel } from "@/constants/roles";
 import { useProfilePage } from "@/hooks/use-profile-page";
 import { TaskCalendarSettings } from "@/components/profile/task-calendar-settings";
 
@@ -22,6 +22,7 @@ export function ProfileDesktopSection() {
   const profile = useProfilePage();
   const {
     user,
+    workingRole,
     email,
     setEmail,
     verificationCode,
@@ -260,7 +261,7 @@ export function ProfileDesktopSection() {
                   <div>
                     <Label className={sectionCl}>Роль</Label>
                     <p className="text-white font-medium mt-1">
-                      {ROLE_TRANSLATIONS[user.role] || user.role}
+                      {getRoleLabel(user.role)}
                     </p>
                   </div>
                   <div>
@@ -382,7 +383,7 @@ export function ProfileDesktopSection() {
                 <h2 className="text-base font-semibold text-white border-b border-white/10 pb-2 mb-4">
                   История операций
                 </h2>
-                <LogsViewer userRole={user.role || "admin-worker"} isDesktop dark />
+                <LogsViewer userRole={workingRole || "admin-worker"} isDesktop dark />
               </div>
             </TabsContent>
           )}

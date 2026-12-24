@@ -2,7 +2,9 @@ import axios, { type AxiosRequestConfig } from 'axios';
 import {useAuthStore} from "@/stores/useAuthStore";
 import {isRequestStateMutation, REQUEST_ACTION_COUNT_REFRESH_EVENT} from "@/lib/request-action-count";
 import { API_BASE_URL } from "@/lib/api-base-url";
+import type { BookingTicket } from "@/lib/booking-qr";
 import { getAccessToken, renewAfterUnauthorized } from "@/lib/session";
+import { workspaceHeaders } from "@/lib/workspace";
 
 export { API_BASE_URL };
 
@@ -24,12 +26,14 @@ if (typeof window !== 'undefined') {
         if (token) {
             config.headers.Authorization = `Bearer ${token}`;
         }
+        config.headers.set(workspaceHeaders(useAuthStore.getState().workspace));
         return config;
     }, error => Promise.reject(error));
 }
 
 // 401: access-токен истёк — продлеваем сессию и повторяем запрос. Сессия завершена — выход на экран входа
 // (кроме гостевого демо); сеть не дала продлить — ошибка запроса, пользователь остаётся в аккаунте.
+// 403 PASSWORD_CHANGE_REQUIRED: вошли по временному паролю — TemporaryPasswordGate открывает его смену.
 api.interceptors.response.use(
     response => {
         // Заявка сдвинулась по маршруту — бейдж «Заявки» перечитывает число.
@@ -42,6 +46,9 @@ api.interceptors.response.use(
         return response;
     },
     async error => {
+        if (error.response?.data?.code === 'PASSWORD_CHANGE_REQUIRED') {
+            useAuthStore.getState().updateUser({ must_change_password: true });
+        }
         const config = error.config as SessionRetryConfig | undefined;
         if (error.response?.status !== 401 || useAuthStore.getState().isGuest) return Promise.reject(error);
         const usedToken = String(config?.headers?.Authorization ?? '').replace(/^Bearer /, '');
@@ -365,6 +372,8 @@ export interface MeetingRoomBooking {
     created_at?: string;
     updated_at?: string;
     tables_remaining?: number;
+    /** Токен для QR и ссылки гостю: сервис отдаёт его только автору брони. */
+    public_token?: string;
     meetingRoom?: {
         id: number;
         name: string;
@@ -473,18 +482,23 @@ export const cancelMeetingRoomBooking = (id: number) =>
     api.delete(`/meeting-room-bookings/${id}`);
 
 // Сканировать QR код бронирования (для исполнителя)
-export const scanBookingQRCode = (bookingId: number) =>
-    api.post<{ booking: MeetingRoomBooking; tables_remaining: number }>('/meeting-room-bookings/scan-qr', { bookingId });
+export const scanBookingQRCode = (ticket: BookingTicket) =>
+    api.post<{ booking: MeetingRoomBooking; tables_remaining: number }>('/meeting-room-bookings/scan-qr', ticket);
 
-// Получить публичную информацию о бронировании (без аутентификации)
-export const getPublicBooking = (bookingId: number) => {
+/** Бронь вошедшего. Чужую сервис не отдаёт; автору отвечает вместе с токеном для QR. */
+export const getBooking = (bookingId: number) =>
+    api.get<MeetingRoomBooking>(`/meeting-room-bookings/${bookingId}`);
+
+/** Публичная карточка брони, без входа и персональных данных. По номеру её открывают QR прежних версий приложения. */
+export const getPublicBooking = (ticket: BookingTicket) => {
     const publicApi = axios.create({
         baseURL: API_BASE_URL,
         headers: {
             'Content-Type': 'application/json'
         }
     });
-    return publicApi.get<MeetingRoomBooking>(`/meeting-room-bookings/${bookingId}/public`);
+    const card = 'token' in ticket ? `public/${ticket.token}` : `${ticket.bookingId}/public`;
+    return publicApi.get<MeetingRoomBooking>(`/meeting-room-bookings/${card}`);
 };
 
 /** Гостевая ссылка на заявку для «Поделиться ссылкой»: создаётся один раз и переиспользуется. */

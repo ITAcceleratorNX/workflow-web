@@ -1,6 +1,7 @@
 "use client";
 
 import {useState} from "react";
+import { getRoleLabel } from "@/constants/roles";
 import { formatTimeOnly } from "@/lib/dateTimeUtils";
 import { useIsDesktop } from "@/hooks/use-media-query";
 import {
@@ -37,14 +38,6 @@ interface CommentListProps {
     onDelete: (id: number) => void;
     variant?: "default" | "dark";
 }
-
-const roleTranslations: Record<string, string> = {
-    client: "Клиент",
-    "admin-worker": "Администратор офиса",
-    "department-head": "Офис менеджер",
-    executor: "Исполнитель",
-    manager: "Руководитель",
-};
 
 export function CommentList({
                                 comments,
@@ -133,7 +126,7 @@ export function CommentList({
                       </span>
                                             {c.user.role && (
                                                 <span className={`text-xs ${isDark ? "text-gray-400" : "text-gray-500"}`}>
-                          ({roleTranslations[c.user.role] || c.user.role})
+                          ({getRoleLabel(c.user.role)})
                         </span>
                                             )}
                                         </div>

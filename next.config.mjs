@@ -14,6 +14,7 @@ const nextConfig = {
       { source: '/admin-activity-stats', destination: '/admin-worker/statistics', permanent: true },
       { source: '/department-head/messages', destination: '/chat-bot', permanent: true },
       { source: '/admin-worker/account', destination: '/admin-worker/profile', permanent: true },
+      { source: '/admin-worker/management/office', destination: '/admin-worker/management/offices', permanent: true },
       {
         source: '/client/todo-list',
         destination: '/client/tasks?tab=inbox&view=list',

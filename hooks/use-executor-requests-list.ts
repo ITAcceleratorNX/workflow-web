@@ -6,6 +6,7 @@ import { buildRequestsUrlWithoutFilters } from "@/lib/requestNavigation";
 import { useIsDesktop } from "@/hooks/use-media-query";
 import api from "@/lib/api";
 import { listLoadError } from "@/lib/request-list-loading";
+import { reloadReleasedRequest } from "@/lib/released-request";
 import { useRequestListWindow } from "@/hooks/use-request-list-window";
 import { useRequestStore } from "@/stores/useRequestStore";
 import type { RequestGroup } from "@/stores/useRequestStore";
@@ -97,7 +98,7 @@ export function useExecutorRequestsList() {
   }, [fetchRequests]);
 
   useEffect(() => {
-    if (isDesktop && token) fetchCategories(token);
+    if (isDesktop && token) fetchCategories();
   }, [isDesktop, token, fetchCategories]);
 
   const handleRefresh = useCallback(async () => {
@@ -167,6 +168,20 @@ export function useExecutorRequestsList() {
     clearAfterUpdate();
   }, [fetchRequests, clearAfterUpdate]);
 
+  /** Подзаявка отдана: обновить карточку или закрыть её, если за это время не открыли другую, и списки. */
+  const refreshAfterRelease = useCallback(
+    async (subRequest: { request_group_id?: number | null }) => {
+      const groupId = subRequest.request_group_id ?? displayRequestIdRef.current;
+      if (groupId) {
+        const released = await reloadReleasedRequest<RequestGroup>(() => api.get(`/request-groups/${groupId}`));
+        if (released) setSelectedRequest(released);
+        else if (displayRequestIdRef.current === groupId) handleClosePanel();
+      }
+      await fetchRequests();
+    },
+    [fetchRequests, handleClosePanel, setSelectedRequest]
+  );
+
   const handleStartTask = useCallback(
     async (taskId: string) => {
       try {
@@ -222,20 +237,6 @@ export function useExecutorRequestsList() {
         category_id: selectedCategoryId,
         patch_code: 1,
       });
-      const categoryName = formatServiceCategoryDisplayName(
-        categories.find((c) => c.id === selectedCategoryId)?.name
-      );
-      toast({
-        title: "Подзаявка перенаправлена",
-        description: `Подзаявка успешно перенаправлена руководителям категории "${categoryName}"`,
-        variant: "success",
-      });
-      handleCloseRedirectModal();
-      await fetchRequests();
-      const res = await api.get(
-        `/request-groups/${selectedRequestForRedirect.request_group_id ?? displayRequestIdRef.current}`
-      );
-      setSelectedRequest(res.data);
     } catch (err: unknown) {
       console.error("Ошибка при перенаправлении:", err);
       setRedirectError("Не удалось перенаправить подзаявку");
@@ -244,17 +245,27 @@ export function useExecutorRequestsList() {
         description: "Не удалось перенаправить подзаявку",
         variant: "error",
       });
+      return;
     } finally {
       setIsRedirecting(false);
     }
+    const categoryName = formatServiceCategoryDisplayName(
+      categories.find((c) => c.id === selectedCategoryId)?.name
+    );
+    toast({
+      title: "Подзаявка перенаправлена",
+      description: `Подзаявка успешно перенаправлена руководителям категории "${categoryName}"`,
+      variant: "success",
+    });
+    handleCloseRedirectModal();
+    await refreshAfterRelease(selectedRequestForRedirect);
   }, [
     selectedRequestForRedirect,
     selectedCategoryId,
     categories,
-    fetchRequests,
     handleCloseRedirectModal,
+    refreshAfterRelease,
     toast,
-    setSelectedRequest,
   ]);
 
   const handleRejectSubRequest = useCallback((subRequest: any) => {
@@ -328,27 +339,22 @@ export function useExecutorRequestsList() {
           request_id: selectedSubRequestForReject.id,
           reason,
         });
-        closeRejectSubRequestModal();
-        toast({
-          title: "Подзаявка отклонена",
-          description: "Подзаявка успешно отклонена и возвращена в очередь назначения",
-          variant: "success",
-        });
-        await fetchRequests();
-        const groupId =
-          selectedSubRequestForReject.request_group_id ?? displayRequestIdRef.current;
-        if (groupId) {
-          const res = await api.get(`/request-groups/${groupId}`);
-          setSelectedRequest(res.data);
-        }
       } catch (err: unknown) {
         console.error("Ошибка при отклонении заявки:", err);
         setRejectError("Не удалось отклонить подзаявку");
+        return;
       } finally {
         setIsRejecting(false);
       }
+      closeRejectSubRequestModal();
+      toast({
+        title: "Подзаявка отклонена",
+        description: "Подзаявка успешно отклонена и возвращена в очередь назначения",
+        variant: "success",
+      });
+      await refreshAfterRelease(selectedSubRequestForReject);
     },
-    [selectedSubRequestForReject, fetchRequests, toast, closeRejectSubRequestModal, setSelectedRequest]
+    [selectedSubRequestForReject, refreshAfterRelease, toast, closeRejectSubRequestModal]
   );
 
   const getSourceTab = useCallback((): "tasks" | "myTasks" | "completed" => {

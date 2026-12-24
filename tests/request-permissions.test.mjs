@@ -3,10 +3,12 @@ import assert from "node:assert/strict";
 import {
   canRateWork,
   canClientRespond,
+  canCommentRequest,
   canConfirmWork,
   canDeleteRequests,
   canRejectRequest,
   clientConfirmationDeadline,
+  headCannotManage,
   isRejectedRequest,
 } from "../lib/request-permissions.ts";
 
@@ -33,6 +35,20 @@ test("only the admin rejects, and only a new request before its first approval",
     false,
     "A request the admin took into work is no longer new",
   );
+});
+
+test("a request taken by the admin is read-only for the head only, except their own comments", () => {
+  const taken = { taken_by_admin_id: 7, client_id: 5 };
+  for (const role of ROLES) {
+    assert.equal(headCannotManage(role, taken), role === "department-head", role);
+    assert.equal(canCommentRequest(role, 9, taken), role !== "department-head", role);
+  }
+  assert.equal(canCommentRequest("department-head", 5, taken), true, "The author still writes");
+  assert.equal(canCommentRequest("department-head", null, { taken_by_admin_id: 7, client_id: null }), false);
+  for (const free of [{ taken_by_admin_id: null, client_id: 5 }, { client_id: 5 }]) {
+    assert.equal(headCannotManage("department-head", free), false);
+    assert.equal(canCommentRequest("department-head", 9, free), true);
+  }
 });
 
 test("the rejected tab shows rejected requests only", () => {

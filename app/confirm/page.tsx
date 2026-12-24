@@ -13,6 +13,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { getPublicBooking, type MeetingRoomBooking } from "@/lib/api";
+import { readBookingTicket } from "@/lib/booking-qr";
 import { formatDateOnly, formatTimeOnly } from "@/lib/dateTimeUtils";
 import {
   getBookerDisplayName,
@@ -31,15 +32,15 @@ const STATUS_STYLES: Record<PublicBookingStatus, string> = {
 
 function ConfirmPageContent() {
   const searchParams = useSearchParams();
-  const bookingIdParam = searchParams.get("id") ?? searchParams.get("bookingId");
-  const bookingId = bookingIdParam ? parseInt(bookingIdParam, 10) : NaN;
+  const link = searchParams.toString();
 
   const [booking, setBooking] = useState<MeetingRoomBooking | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!bookingIdParam || Number.isNaN(bookingId)) {
+    const ticket = readBookingTicket(`?${link}`);
+    if (!ticket) {
       setError("Неверная ссылка подтверждения");
       setLoading(false);
       return;
@@ -47,7 +48,7 @@ function ConfirmPageContent() {
 
     const fetchBooking = async () => {
       try {
-        const response = await getPublicBooking(bookingId);
+        const response = await getPublicBooking(ticket);
         setBooking(response.data);
       } catch (err: unknown) {
         console.error("Ошибка загрузки бронирования:", err);
@@ -64,7 +65,7 @@ function ConfirmPageContent() {
     };
 
     fetchBooking();
-  }, [bookingId, bookingIdParam]);
+  }, [link]);
 
   if (loading) {
     return (

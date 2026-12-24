@@ -27,8 +27,9 @@ export function BookingQrView() {
   const { toast } = useToast();
   const { booking, loading, error } = useBookingQrPage();
 
-  const confirmationWebUrl =
-    booking && booking.id > 0 ? getBookingConfirmationWebUrl(booking.id) : "";
+  const confirmationWebUrl = booking?.public_token
+    ? getBookingConfirmationWebUrl({ id: booking.id, token: booking.public_token })
+    : "";
   const shareUrl = confirmationWebUrl || (typeof window !== "undefined" ? window.location.href : "");
 
   const handleCopyLink = async () => {
@@ -89,9 +90,10 @@ export function BookingQrView() {
 
   const office = booking.office || booking.meetingRoom?.office || booking.meeting_room?.office;
   const room = booking.meetingRoom || booking.meeting_room;
+  /** В демо-режиме токена нет, и бронь описана прямо в коде. Пусто — бронь оформил другой человек. */
   const qrData =
     booking.id > 0
-      ? getBookingConfirmationWebUrl(booking.id)
+      ? confirmationWebUrl
       : JSON.stringify({
           bookingId: booking.id,
           roomId: booking.meeting_room_id,
@@ -173,33 +175,41 @@ export function BookingQrView() {
             )}
           </div>
 
-          <div className="flex flex-col items-center gap-4 bg-[#1C1C1E] rounded-[10px] p-6">
-            <div className="p-4 bg-white rounded-[10px] border-2 border-[#F35713]/30">
-              <QRCodeSVG value={qrData} size={256} level="H" includeMargin={true} />
-            </div>
-            <p className="text-sm text-center text-white/60 max-w-xs">
-              Покажите этот QR-код на охране или ресепшене для подтверждения брони.
-            </p>
-          </div>
+          {qrData ? (
+            <>
+              <div className="flex flex-col items-center gap-4 bg-[#1C1C1E] rounded-[10px] p-6">
+                <div className="p-4 bg-white rounded-[10px] border-2 border-[#F35713]/30">
+                  <QRCodeSVG value={qrData} size={256} level="H" includeMargin={true} />
+                </div>
+                <p className="text-sm text-center text-white/60 max-w-xs">
+                  Покажите этот QR-код на охране или ресепшене для подтверждения брони.
+                </p>
+              </div>
 
-          <div className="flex flex-col sm:flex-row gap-3">
-            <button
-              type="button"
-              onClick={handleCopyLink}
-              className="flex-1 py-3 rounded-[10px] bg-[#262626] text-white font-medium flex items-center justify-center gap-2 hover:bg-[#333] transition-colors border border-white/10"
-            >
-              <Copy className="h-4 w-4" />
-              Скопировать ссылку
-            </button>
-            <button
-              type="button"
-              onClick={handleShare}
-              className="flex-1 py-3 rounded-[10px] bg-[#F35713] text-white font-medium flex items-center justify-center gap-2 hover:bg-[#E24D0F] transition-colors"
-            >
-              <Share2 className="h-4 w-4" />
-              Поделиться
-            </button>
-          </div>
+              <div className="flex flex-col sm:flex-row gap-3">
+                <button
+                  type="button"
+                  onClick={handleCopyLink}
+                  className="flex-1 py-3 rounded-[10px] bg-[#262626] text-white font-medium flex items-center justify-center gap-2 hover:bg-[#333] transition-colors border border-white/10"
+                >
+                  <Copy className="h-4 w-4" />
+                  Скопировать ссылку
+                </button>
+                <button
+                  type="button"
+                  onClick={handleShare}
+                  className="flex-1 py-3 rounded-[10px] bg-[#F35713] text-white font-medium flex items-center justify-center gap-2 hover:bg-[#E24D0F] transition-colors"
+                >
+                  <Share2 className="h-4 w-4" />
+                  Поделиться
+                </button>
+              </div>
+            </>
+          ) : (
+            <p className="bg-[#1C1C1E] rounded-[10px] p-6 text-sm text-center text-white/60">
+              QR-код доступен только автору брони.
+            </p>
+          )}
         </div>
       </div>
 

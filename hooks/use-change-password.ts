@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { changePassword } from '@/lib/auth';
+import { changePassword } from '@/lib/profile-api';
 import { getZodErrorMessage } from '@/lib/registration-schema';
 import { changePasswordSchema } from '@/lib/password-schema';
 
@@ -31,24 +31,22 @@ export function useChangePassword(options?: { onSuccess?: () => void }) {
     setPasswordSuccess('');
     setIsChanging(true);
 
-    try {
-      await changePassword({
-        currentPassword: oldPassword,
-        newPassword,
-      });
-      setOldPassword('');
-      setNewPassword('');
-      setConfirmPassword('');
-      setPasswordSuccess('Пароль изменён.');
-      options?.onSuccess?.();
-    } catch (err: unknown) {
-      const message =
-        (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
-        'Ошибка при смене пароля';
-      setPasswordError(message);
-    } finally {
-      setIsChanging(false);
+    const result = await changePassword({
+      currentPassword: oldPassword,
+      newPassword,
+    });
+    setIsChanging(false);
+
+    if (!result.ok) {
+      setPasswordError(result.error);
+      return;
     }
+
+    setOldPassword('');
+    setNewPassword('');
+    setConfirmPassword('');
+    setPasswordSuccess('Пароль изменён.');
+    options?.onSuccess?.();
   }, [oldPassword, newPassword, confirmPassword, options]);
 
   const handleBack = useCallback(() => {

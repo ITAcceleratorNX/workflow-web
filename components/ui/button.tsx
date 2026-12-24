@@ -22,6 +22,16 @@ const buttonVariants = cva(
         accent: "bg-ui-accent text-ui-fg font-semibold hover:brightness-110 focus-visible:ring-ui-fg/70",
         raised: "bg-ui-raised text-ui-fg font-semibold hover:bg-ui-fg/[0.14] focus-visible:ring-ui-fg/70",
         danger: "bg-ui-danger text-ui-fg font-semibold hover:brightness-110 focus-visible:ring-ui-fg/70",
+        /** Main action of the organization screens (Figma «tmk»). */
+        "org-accent": "bg-ui-org-accent text-ui-fg font-semibold hover:brightness-110 focus-visible:ring-ui-fg/70",
+        /** Secondary action next to it: «Отмена», «Все статусы». */
+        "org-neutral": "border border-ui-fg/[0.08] bg-ui-raised text-ui-fg font-semibold hover:bg-ui-fg/[0.14] focus-visible:ring-ui-fg/70",
+        /** The same action in a confirmation window. */
+        "org-raised": "bg-ui-org-line text-ui-fg font-semibold hover:bg-ui-fg/20 focus-visible:ring-ui-fg/70",
+        /** An action inside a card of a business centre: «Редактировать», «В архив». */
+        "org-control":
+          "border border-ui-org-control-line bg-ui-org-menu text-ui-fg font-medium hover:bg-ui-fg/[0.14] focus-visible:ring-ui-fg/70 [&_svg]:text-ui-org-bright",
+        "org-danger": "bg-ui-org-block text-ui-fg font-semibold hover:brightness-110 focus-visible:ring-ui-fg/70",
         "accent-outline": "border border-ui-accent text-ui-accent font-semibold hover:bg-ui-accent/10",
         // A secondary action next to the main one: «Назад», «Вернуться к вопросам» (Figma surveys).
         "neutral-outline": "border border-ui-fg/20 text-ui-fg font-semibold hover:bg-ui-fg/[0.06] focus-visible:ring-ui-fg/70",
@@ -35,6 +45,10 @@ const buttonVariants = cva(
         block: "h-[50px] w-full rounded-[14px] px-4 text-[17px] [&_svg]:size-5",
         /** Window and toolbar actions: 42 px, radius 12, 15 px text. */
         md: "h-[42px] rounded-xl px-[22px] text-[15px]",
+        /** Actions of the organization states and sign-in cards: 40 px, radius 12, 15 px text. */
+        "org-window": "h-10 rounded-xl px-[18px] text-[15px]",
+        /** Actions of the organization pages and forms: 40 px, radius 10, 14 px text. */
+        org: "h-10 rounded-[10px] px-4 text-sm",
       },
     },
     defaultVariants: {

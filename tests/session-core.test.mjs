@@ -16,6 +16,7 @@ const json = (status, body) => new Response(JSON.stringify(body), { status });
 function tab(shared, respond, exclusive) {
   let memory = { ...shared.value };
   let ended = 0;
+  let endedWith;
   const calls = [];
   const session = createSession({
     apiBaseUrl: 'https://api.test',
@@ -24,7 +25,7 @@ function tab(shared, respond, exclusive) {
     store: {
       read: () => memory,
       save: (tokens) => { memory = { ...tokens }; shared.value = { ...tokens }; },
-      end: () => { ended += 1; memory = { token: null, refreshToken: null }; shared.value = memory; },
+      end: (answer) => { ended += 1; endedWith = answer; memory = { token: null, refreshToken: null }; shared.value = memory; },
       sync: async () => { memory = { ...shared.value }; },
     },
     fetch: async (url, init) => {
@@ -32,7 +33,7 @@ function tab(shared, respond, exclusive) {
       return respond(url, init);
     },
   });
-  return { session, calls, memory: () => memory, ended: () => ended };
+  return { session, calls, memory: () => memory, ended: () => ended, endedWith: () => endedWith };
 }
 
 /** Web Locks в одной вкладке-процессе: работы идут строго по очереди. */
@@ -103,4 +104,14 @@ test('does not ask again with every request while the server cannot renew', asyn
   assert.equal(await t.session.accessToken(), legacy);
   assert.equal(await t.session.accessToken(), legacy);
   assert.equal(t.calls.length, 1);
+});
+
+test('passes on why the server ended the session, and nothing when the answer has no body', async () => {
+  const blocked = { code: 'ORGANIZATION_BLOCKED', message: 'Организация заблокирована.', details: { organization_name: 'Астана Парк' } };
+  for (const [response, expected] of [[() => json(401, blocked), blocked], [() => new Response('', { status: 401 }), null]]) {
+    const { session, ended, endedWith } = tab({ value: { token: sessionToken(1, 0.5), refreshToken: 'r1' } }, async () => response());
+    assert.equal(await session.accessToken(), null);
+    assert.equal(ended(), 1);
+    assert.deepEqual(endedWith(), expected);
+  }
 });

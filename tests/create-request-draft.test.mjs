@@ -5,9 +5,10 @@ import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import ts from 'typescript';
 import * as drafts from '../lib/create-request-draft.ts';
+import * as workspace from '../lib/workspace.ts';
 
 const { createRequestDraftScope, saveCreateRequestDraft, readCreateRequestDraft, clearCreateRequestDraft, clearCreateRequestDrafts, createRequestSubmitGate } = drafts;
-const auth = (id, role = 'client') => ({ token: 'secret-token', user: { id }, role, isGuest: false });
+const auth = (id, role = 'client', workspace = null) => ({ token: 'secret-token', user: { id }, role, isGuest: false, workspace });
 const scope = createRequestDraftScope(auth(7));
 const draft = {
   requestType: 'planned', locationDetails: 'Северное крыло', plannedDate: '2026-10-02',
@@ -41,6 +42,10 @@ test('reload restores all whitelisted fields without storing photos, previews, n
   assert.equal(readCreateRequestDraft(createRequestDraftScope(auth(8)), storage), null);
   assert.equal(readCreateRequestDraft(createRequestDraftScope(auth(7, 'executor')), storage), null);
   assert.equal(createRequestDraftScope({ ...auth(7), token: null }), null);
+  // Офисы и категории черновика — из организации, в которой его начали.
+  const inOrganization = (organizationId) => createRequestDraftScope(auth(7, 'client', { organizationId }));
+  assert.equal(readCreateRequestDraft(inOrganization(2), storage), null);
+  assert.notEqual(inOrganization(2), inOrganization(3));
 });
 
 test('blocked sessionStorage preserves SPA draft in memory and discard removes it', () => {
@@ -79,6 +84,7 @@ test('actual auth actions clear drafts on logout and account switch, but retain 
     module: loaded, exports: loaded.exports,
     require: (id) => id === '@/lib/create-request-draft'
       ? { ...drafts, clearCreateRequestDrafts: () => clearCreateRequestDrafts(storage) }
+      : id === '@/lib/workspace' ? workspace
       : id === 'zustand/middleware' ? { persist: (initialize) => initialize } : require(id),
   });
   const store = loaded.exports.useAuthStore;

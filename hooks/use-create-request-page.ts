@@ -19,7 +19,7 @@ import {
 export function useCreateRequestPage() {
   const router = useRouter();
   const isDesktop = useIsDesktop();
-  const { user, token, isGuest } = useAuthStore();
+  const { user, isGuest } = useAuthStore();
   const { categories, fetchCategories, updateCategories } = useCategoryStore();
   const addRequests = useRequestStore((s) => s.addRequests);
 
@@ -46,7 +46,6 @@ export function useCreateRequestPage() {
         const data = await loadCreateRequestPageData({
           user,
           isGuest,
-          token: token || "",
           fetchCategories,
           updateCategories,
         });
@@ -66,7 +65,7 @@ export function useCreateRequestPage() {
     };
 
     loadData();
-  }, [user, isGuest, token, fetchCategories, updateCategories, router]);
+  }, [user, isGuest, fetchCategories, updateCategories, router]);
 
   const handleClose = useCallback(() => {
     setIsOpen(false);

@@ -2,6 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import {
   BarChart3,
   Building2,
+  Network,
   Settings,
   UserPlus,
   Users,
@@ -13,7 +14,8 @@ export type ManagerCabinetCardKey =
   | "offices"
   | "users"
   | "registration-requests"
-  | "statistics";
+  | "statistics"
+  | "organizations";
 
 export interface ManagerCabinetCard {
   key: ManagerCabinetCardKey;
@@ -55,6 +57,13 @@ export const MANAGER_CABINET_CARDS: ManagerCabinetCard[] = [
     subtitle: "Заявки, сроки, оценки, загрузка переговорных, экспорт",
     icon: BarChart3,
     href: "/manager/statistics",
+  },
+  {
+    key: "organizations",
+    title: "Организации",
+    subtitle: "Заказчики, доступ и лимиты БЦ",
+    icon: Network,
+    href: "/manager/organizations",
   },
 ];
 

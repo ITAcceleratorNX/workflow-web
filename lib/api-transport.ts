@@ -10,6 +10,7 @@ export interface ApiRequestInit {
   params?: Record<string, string>;
   /** JSON body: an object, or a string already serialized. */
   body?: unknown;
+  headers?: Record<string, string>;
   signal?: AbortSignal;
 }
 
@@ -29,6 +30,7 @@ export const apiTransport: ApiTransport = async <T,>(path: string, init: ApiRequ
       method: init.method ?? "GET",
       params: init.params,
       data: init.body,
+      headers: init.headers,
       signal: init.signal,
     });
     return { ok: true, data: res.data };

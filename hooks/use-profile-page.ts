@@ -13,22 +13,22 @@ import {
 } from "@/lib/profile-api";
 import { formatPhone } from "@/lib/phone-utils";
 import { getRequestNavigationUrl } from "@/lib/requestNavigation";
+import { signOut } from "@/lib/session";
 import { useToast } from "@/hooks/use-toast";
 import { useAuthStore } from "@/stores/useAuthStore";
 import { confirmAction } from "@/stores/confirm-dialog-store";
 import { useNotificationStore } from "@/stores/notificationStore";
-import { useRequestStore } from "@/stores/useRequestStore";
-import { useStatsStore } from "@/stores/statsStore";
 
 const PAGE_SIZE = 10;
 
 export function useProfilePage() {
-  const { clearAuth, user, updateUser, role, isGuest } = useAuthStore();
+  // Профиль — вошедшего. В панели Администратора разделы и логи открываются по роли, в которой он работает.
+  const { account: user, updateUser, role: workingRole, isGuest } = useAuthStore();
+  const role = user?.role;
   const router = useRouter();
   const { toast } = useToast();
-  const { clearNotifications, setNotifications, appendNotifications, updateNotification, setNotificationLoading } =
+  const { setNotifications, appendNotifications, updateNotification, setNotificationLoading } =
     useNotificationStore();
-  const { clearRequests } = useRequestStore();
 
   const [oldPassword, setOldPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -126,12 +126,8 @@ export function useProfilePage() {
 
   const handleLogout = useCallback(() => {
     setIsLoggingOut(true);
-    clearAuth();
-    clearRequests();
-    useStatsStore.getState().resetStats();
-    clearNotifications();
-    router.push("/login");
-  }, [clearAuth, clearNotifications, clearRequests, router]);
+    void signOut();
+  }, []);
 
   const handleSaveProfile = useCallback(async (): Promise<boolean> => {
     setProfileError("");
@@ -350,7 +346,7 @@ export function useProfilePage() {
   const handleRequestClick = useCallback(
     (requestId: string, isDesktop: boolean) => {
       const url = getRequestNavigationUrl({
-        role: role || "client",
+        role: workingRole || "client",
         isDesktop,
         requestId,
       });
@@ -358,7 +354,7 @@ export function useProfilePage() {
       setSelectedNotification(null);
       return true;
     },
-    [role, router],
+    [workingRole, router],
   );
 
   const isEmailBusy = isSendingCode || isVerifying || isRemovingEmail;
@@ -374,6 +370,7 @@ export function useProfilePage() {
   return {
     user,
     role,
+    workingRole,
     isGuest,
     isEditingProfile,
     setIsEditingProfile,

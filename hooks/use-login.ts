@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { getCurrentUser, loginWithPhone } from '@/lib/auth';
+import { AccessSuspendedError, getCurrentUser, loginWithPhone } from '@/lib/auth';
 import { formatPhone, PHONE_REGEX } from '@/lib/phone-utils';
 import {
   clearPendingRequestId,
@@ -100,8 +100,11 @@ export function useLogin(): UseLoginResult {
       const userRole = data.role || 'client';
 
       useAuthStore.getState().setAuth(data.token, userRole, userData, data.refresh_token ?? null);
+      // Вошли по временному паролю: дальше ведёт TemporaryPasswordGate, данные кабинета до смены закрыты.
+      if (userData.must_change_password) return;
+
       useStatsStore.getState().fetchStats(userRole);
-      useCategoryStore.getState().fetchCategories(data.token);
+      useCategoryStore.getState().fetchCategories();
 
       const requestId = getPendingRequestId();
       if (requestId) {
@@ -117,6 +120,10 @@ export function useLogin(): UseLoginResult {
         router.push(`/${userRole.toLowerCase().replace(' ', '-')}`);
       }
     } catch (err) {
+      if (err instanceof AccessSuspendedError) {
+        useAuthStore.getState().suspend(err.suspension);
+        return;
+      }
       const message =
         err instanceof Error ? err.message : 'Произошла ошибка при входе. Попробуйте позже.';
       setFormError(message);

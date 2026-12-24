@@ -50,7 +50,7 @@ export function ManagerHomeDesktop() {
     <DesktopContentPage
       title="Мой кабинет"
       description="Обзор и управление"
-      className="max-w-none lg:px-10 lg:pt-9"
+      className="max-w-none lg:px-10 lg:pb-12 lg:pt-8"
       actions={
         <Link
           href="/create-request"
@@ -61,16 +61,16 @@ export function ManagerHomeDesktop() {
         </Link>
       }
     >
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
         {MANAGER_CABINET_CARDS.map((card) => (
           <Link
             key={card.key}
             href={card.href}
-            className="group relative flex min-h-[148px] flex-col rounded-xl border border-white/10 bg-[#2c2c2e] p-5 transition-colors hover:bg-[#333336] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E85D2B]"
+            className="relative flex flex-col gap-1.5 rounded-xl border border-ui-org-line bg-ui-org-card p-5 transition-colors hover:bg-[#333336] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E85D2B]"
           >
-            <card.icon className="mb-4 h-8 w-8 text-[#E85D2B]" strokeWidth={1.75} />
-            <span className="text-base font-semibold text-white">{card.title}</span>
-            <span className="mt-1 text-sm leading-snug text-white/50">{card.subtitle}</span>
+            <card.icon className="mb-2.5 h-8 w-8 text-[#E85D2B]" strokeWidth={2} />
+            <span className="text-base font-semibold leading-[19px] text-white">{card.title}</span>
+            <span className="text-sm leading-[17px] text-ui-org-muted">{card.subtitle}</span>
             <ChevronRight className="absolute right-5 top-5 h-5 w-5 text-[#E85D2B]" />
           </Link>
         ))}

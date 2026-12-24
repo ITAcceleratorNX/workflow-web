@@ -44,7 +44,8 @@ function toDisplayItem(item: ApiNewsItem): NewsDisplayItem {
   };
 }
 
-export function getFallbackNewsItems(): NewsDisplayItem[] {
+/** Новости демо-режима: их видит только гость (lib/news-list.ts). */
+export function getDemoNewsItems(): NewsDisplayItem[] {
   return NEWS_ITEMS.map((item) => ({
     ...item,
     view_count: 0,
@@ -53,9 +54,9 @@ export function getFallbackNewsItems(): NewsDisplayItem[] {
   }));
 }
 
-async function fetchNewsList(
-  path: string,
-): Promise<{ ok: true; data: NewsDisplayItem[] } | { ok: false; error: string }> {
+export type NewsListResult = { ok: true; data: NewsDisplayItem[] } | { ok: false; error: string };
+
+async function fetchNewsList(path: string): Promise<NewsListResult> {
   try {
     const res = await api.get(path);
     const raw = res.data?.news ?? res.data ?? [];
@@ -66,15 +67,11 @@ async function fetchNewsList(
   }
 }
 
-export async function getNewsMain(): Promise<
-  { ok: true; data: NewsDisplayItem[] } | { ok: false; error: string }
-> {
+export async function getNewsMain(): Promise<NewsListResult> {
   return fetchNewsList("/news/main");
 }
 
-export async function getNewsAll(): Promise<
-  { ok: true; data: NewsDisplayItem[] } | { ok: false; error: string }
-> {
+export async function getNewsAll(): Promise<NewsListResult> {
   return fetchNewsList("/news/all");
 }
 

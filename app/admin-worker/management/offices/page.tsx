@@ -1,7 +1,5 @@
-"use client";
-
-import { AdminWorkerOfficesView } from "@/components/admin-worker/management/offices/admin-worker-offices-view";
+import { OfficesScreen } from "@/components/offices/offices-screen";
 
 export default function ManagementOfficesPage() {
-  return <AdminWorkerOfficesView title="Офисы" />;
+  return <OfficesScreen />;
 }

@@ -39,7 +39,7 @@ export function useDepartmentHeadRequestDetail() {
   const [isRedirecting, setIsRedirecting] = useState(false);
 
   useEffect(() => {
-    if (token) fetchCategories(token);
+    if (token) fetchCategories();
   }, [token, fetchCategories]);
 
   const subForExecutorList =

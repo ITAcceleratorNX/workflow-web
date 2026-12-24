@@ -1,8 +1,6 @@
 "use client";
 
 import React from "react";
-import { useRouter } from "next/navigation";
-import { useAuthStore } from "@/stores/useAuthStore";
 import { signOut } from "@/lib/session";
 import { useIsDesktop } from "@/hooks/use-media-query";
 import { useDesktopSidebarCollapsed } from "@/hooks/use-desktop-sidebar";
@@ -24,6 +22,10 @@ export interface DesktopShellLayoutProps {
   headerRole: string;
   profileHref: string;
   requestsPathForNotification: string;
+  /** С какой организацией идёт работа: плашка в шапке. */
+  organization?: React.ReactNode;
+  /** Обёртка содержимого каждой страницы, например с баннером над ним. */
+  frame?: (content: React.ReactNode) => React.ReactNode;
   shellClassName?: string;
 }
 
@@ -37,18 +39,13 @@ export function DesktopShellLayout({
   headerRole,
   profileHref,
   requestsPathForNotification,
+  organization,
+  frame,
   shellClassName,
 }: DesktopShellLayoutProps) {
-  const router = useRouter();
   const isDesktop = useIsDesktop();
   const { collapsed: sidebarCollapsed, toggle: handleSidebarToggle } =
     useDesktopSidebarCollapsed(sidebarStorageKey);
-
-  const handleLogout = async () => {
-    // Сессию завершает и сервер: refresh-токен больше не продлит вход.
-    await signOut();
-    router.push("/login");
-  };
 
   if (!isDesktop) {
     return <>{children}</>;
@@ -71,19 +68,20 @@ export function DesktopShellLayout({
       <div
         className={cn(
           "flex-1 flex flex-col min-w-0 transition-[margin] duration-200 ease-in-out",
-          sidebarCollapsed ? "md:ml-[4.25rem]" : "md:ml-56 lg:ml-64"
+          sidebarCollapsed ? "md:ml-[4.25rem]" : "md:ml-60"
         )}
       >
         <Header
-          handleLogout={handleLogout}
+          handleLogout={() => void signOut()}
           role={headerRole}
           variant="dark"
           profileHref={profileHref}
           requestsPathForNotification={requestsPathForNotification}
+          organization={organization}
         />
         <div className="flex-1 flex min-h-0">
           <main className="flex-1 overflow-auto min-h-0 bg-[#1A1A1A] desktop-main-content">
-            {children}
+            {frame ? frame(children) : children}
           </main>
           {rightSlot && (
             <aside className="hidden lg:flex w-80 shrink-0 border-l border-white/10 overflow-auto">

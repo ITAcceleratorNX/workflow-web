@@ -2,12 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { completeAuthHydration } from "@/lib/auth-hydration";
+import { forgetSavedLists } from "@/lib/saved-lists";
 import { useAuthStore } from "@/stores/useAuthStore";
 
 export function AuthHydrationBoundary({ children }: { children: React.ReactNode }) {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
+    forgetSavedLists();
     let mounted = true;
     void completeAuthHydration(useAuthStore.persist).then(() => {
       if (mounted) setReady(true);

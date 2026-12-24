@@ -8,15 +8,9 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { NotificationCategoryList } from "@/components/notification/categories/category-list";
 import { useNotificationSummary } from "@/hooks/use-notification-summary";
 import { formatBadgeCount } from "@/lib/notification-categories";
+import { shortPersonName } from "@/lib/short-person-name";
+import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores/useAuthStore";
-
-/** «Айдана Касымова» → «Айдана К.» — подпись плашки пользователя в шапке. */
-function formatShortUserName(fullName: string | null | undefined): string {
-    const [first, second] = (fullName ?? "").trim().split(/\s+/);
-    if (!first) return "";
-    return second ? `${first} ${second[0].toUpperCase()}.` : first;
-}
-
 
 interface HeaderProps {
     handleLogout: () => void;
@@ -30,6 +24,8 @@ interface HeaderProps {
      * переходы к заявкам выполняются в разделе «Уведомления».
      */
     requestsPathForNotification?: string;
+    /** С какой организацией идёт работа: плашка перед уведомлениями. */
+    organization?: React.ReactNode;
 }
 
 const Header: React.FC<HeaderProps> = ({
@@ -38,6 +34,7 @@ const Header: React.FC<HeaderProps> = ({
                                            role = "Клиент",
                                            variant = "default",
                                            profileHref,
+                                           organization,
                                        }) => {
     const router = useRouter();
     const user = useAuthStore((s) => s.user);
@@ -57,14 +54,14 @@ const Header: React.FC<HeaderProps> = ({
 
             <header
                 className={variant === "dark"
-                    ? "hidden md:block border-b border-white/10"
+                    ? "hidden md:block border-b border-white/[0.08]"
                     : "hidden md:block bg-gradient-to-r from-white via-white to-gray-50/50 shadow-md border-b border-gray-200/50 backdrop-blur-sm"
                 }
                 style={variant === "dark" ? { backgroundColor: "#1A1A1A" } : undefined}
             >
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-                    <div className="flex justify-between items-center h-16">
-                        <div className="flex items-center space-x-3 group">
+                <div className={variant === "dark" ? "pl-8 pr-6" : "max-w-7xl mx-auto px-4 sm:px-6 lg:px-8"}>
+                    <div className="flex justify-between items-center gap-4 h-16">
+                        <div className="flex shrink-0 items-center space-x-3 whitespace-nowrap group">
                             <div className={`w-12 h-12 rounded-xl flex items-center justify-center overflow-hidden p-1 shadow-lg transition-transform duration-300 group-hover:scale-105 bg-white`}>
                                 <div className={`w-full h-full rounded-lg flex items-center justify-center bg-white`}>
                                     <Image 
@@ -83,16 +80,18 @@ const Header: React.FC<HeaderProps> = ({
                             </div>
                         </div>
                         {/* DESKTOP */}
-                        <div className="hidden md:flex flex-row space-x-3 items-center">
+                        <div className="hidden md:flex min-w-0 flex-row space-x-3 items-center">
+                            {organization}
                             {variant === "dark" ? (
                                 <Popover open={notificationsOpen} onOpenChange={handleNotificationsOpenChange}>
                                     <PopoverTrigger asChild>
                                         <Button
                                             variant="ghost"
                                             size="sm"
-                                            className="relative h-11 w-11 rounded-xl border border-white/20 text-white/80 hover:bg-white/10 hover:text-white"
+                                            aria-label="Уведомления"
+                                            className="relative size-[38px] shrink-0 rounded-[10px] border border-white/15 p-0 text-white hover:bg-white/10 hover:text-white [&_svg]:size-[18px]"
                                         >
-                                            <Bell className="w-5 h-5" />
+                                            <Bell strokeWidth={1.7} />
                                             {unreadNotificationCount > 0 && (
                                                 <span className="absolute -top-1 -right-1 bg-[#E85D2B] text-white text-xs rounded-full px-1.5 py-0.5 min-w-[1.25rem] text-center font-bold shadow-lg">
                                                     {formatBadgeCount(unreadNotificationCount)}
@@ -151,11 +150,11 @@ const Header: React.FC<HeaderProps> = ({
                                 <button
                                     type="button"
                                     onClick={() => router.push(profileHref ?? '/profile')}
-                                    className="flex h-11 flex-col items-start justify-center gap-px rounded-[10px] border border-white/15 px-3 text-left transition-colors hover:bg-white/5"
+                                    className="flex h-11 shrink-0 flex-col items-start justify-center gap-px rounded-[10px] border border-white/15 px-3 text-left transition-colors hover:bg-white/5"
                                     aria-label="Профиль"
                                 >
                                     <span className="max-w-[160px] truncate text-[13px] font-semibold leading-4 text-white">
-                                        {formatShortUserName(user?.full_name) || "Профиль"}
+                                        {shortPersonName(user?.full_name) || "Профиль"}
                                     </span>
                                     <span className="text-[11px] font-medium leading-[13px] text-[#4CD08A]">{role}</span>
                                 </button>
@@ -177,12 +176,14 @@ const Header: React.FC<HeaderProps> = ({
                                 variant="ghost" 
                                 size="sm" 
                                 onClick={handleLogout} 
-                                className={variant === "dark"
-                                    ? "h-11 w-11 rounded-xl text-white/80 hover:bg-red-500/20 hover:text-red-400"
+                                aria-label="Выйти"
+                                className={cn("shrink-0", variant === "dark"
+                                    // Значок 20 px стоит у края шапки, а нажимается область 36 px вокруг него.
+                                    ? "!-mr-2 !ml-1 size-9 rounded-[10px] p-0 text-white/70 hover:bg-red-500/20 hover:text-red-400 [&_svg]:size-5"
                                     : "h-11 w-11 rounded-xl hover:bg-red-50 hover:text-red-600 hover:border-red-200 border border-transparent transition-all duration-300 shadow-sm hover:shadow-md"
-                                }
+                                )}
                             >
-                                <LogOut className="w-5 h-5"/>
+                                <LogOut strokeWidth={1.7} className="w-5 h-5"/>
                             </Button>
                         </div>
                         {/* MOBILE */}

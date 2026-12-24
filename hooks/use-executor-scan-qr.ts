@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Html5Qrcode } from "html5-qrcode";
 import { scanBookingQRCode } from "@/lib/api";
-import { parseBookingIdFromQrPayload } from "@/lib/booking-qr";
+import { readBookingTicket } from "@/lib/booking-qr";
+import { extractApiError } from "@/lib/org-structure-api";
 import { useToast } from "@/hooks/use-toast";
 
 export type ExecutorScanQrPermissionState = "loading" | "denied" | "granted";
@@ -44,25 +45,23 @@ export function useExecutorScanQr() {
       processingRef.current = true;
       setScanned(true);
 
+      const fail = (description: string) => toast({ title: "Ошибка", description, variant: "error" });
+
       try {
-        const bookingId = parseBookingIdFromQrPayload(trimmed);
-        if (bookingId === undefined) {
-          throw new Error("В QR нет ID бронирования. Покажите QR с экрана бронирования.");
+        const ticket = readBookingTicket(trimmed);
+        if (!ticket) {
+          fail("Это не QR брони. Покажите QR с экрана бронирования.");
+          return;
         }
 
-        const response = await scanBookingQRCode(bookingId);
+        const response = await scanBookingQRCode(ticket);
         toast({
           title: "QR обработан",
           description: `Столов осталось: ${response.data.tables_remaining}`,
           variant: "success",
         });
       } catch (e) {
-        const message = e instanceof Error ? e.message : "Ошибка при обработке QR";
-        toast({
-          title: "Ошибка",
-          description: message,
-          variant: "error",
-        });
+        fail(extractApiError(e, "Не удалось обработать QR. Повторите попытку."));
       } finally {
         setTimeout(() => {
           processingRef.current = false;

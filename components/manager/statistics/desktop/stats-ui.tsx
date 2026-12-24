@@ -4,14 +4,14 @@ import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-/** Цвета показателей из макета («Компоненты · Статистика Руководителя»). */
+/** Цвета показателей из макета («Компоненты · Статистика Руководителя»). Рамка — токеном: иначе её перекрасит общее правило Desktop. */
 export const KPI_TONES = {
-  neutral: { border: "border-[#a1a1aa]/30", tile: "bg-[#a1a1aa]/20", icon: "text-[#a1a1aa]" },
-  blue: { border: "border-[#3b82f6]/30", tile: "bg-[#3b82f6]/20", icon: "text-[#60a5fa]" },
-  teal: { border: "border-[#2a9d8f]/30", tile: "bg-[#2a9d8f]/20", icon: "text-[#2a9d8f]" },
-  green: { border: "border-[#10b981]/30", tile: "bg-[#10b981]/20", icon: "text-[#34d399]" },
-  red: { border: "border-[#ef4444]/30", tile: "bg-[#ef4444]/20", icon: "text-[#f87171]" },
-  orange: { border: "border-[#e85d2b]/30", tile: "bg-[#e85d2b]/20", icon: "text-[#e85d2b]" },
+  neutral: { border: "border-ui-kpi-neutral/30", tile: "bg-ui-kpi-neutral/20", icon: "text-[#a1a1aa]" },
+  blue: { border: "border-ui-kpi-blue/30", tile: "bg-ui-kpi-blue/20", icon: "text-[#60a5fa]" },
+  teal: { border: "border-ui-kpi-teal/30", tile: "bg-ui-kpi-teal/20", icon: "text-[#2a9d8f]" },
+  green: { border: "border-ui-kpi-green/30", tile: "bg-ui-kpi-green/20", icon: "text-[#34d399]" },
+  red: { border: "border-ui-kpi-red/30", tile: "bg-ui-kpi-red/20", icon: "text-[#f87171]" },
+  orange: { border: "border-ui-org-accent/30", tile: "bg-ui-org-accent/20", icon: "text-[#e85d2b]" },
 } as const;
 
 export type KpiTone = keyof typeof KPI_TONES;
@@ -63,7 +63,7 @@ export function KpiCard({
   const content = (
     <>
       <span className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-xl", t.tile)}>
-        <Icon className={cn("h-[18px] w-[18px]", t.icon)} strokeWidth={2} />
+        <Icon className={cn("size-5", t.icon)} strokeWidth={2} />
       </span>
       <span className="min-w-0">
         <span className="block truncate text-xs text-white/60">{label}</span>

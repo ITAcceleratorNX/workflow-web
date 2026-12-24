@@ -85,7 +85,7 @@ const ADMIN_WORKER_HOME_CARDS: AdminWorkerHomeCard[] = [
     title: "Управление офисом",
     subtitle: "Кабинеты, переговорные, локации",
     icon: Building2,
-    href: "/admin-worker/management/office",
+    href: "/admin-worker/management/offices",
   },
   {
     key: "smart-home",

@@ -2,33 +2,27 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { addDaysToDateKey, getTodayAppDateISO } from "@/lib/dateTimeUtils";
-import { getFallbackNewsItems, getNewsAll, getNewsById, type NewsDisplayItem } from "@/lib/news-api";
+import { getDemoNewsItems, getNewsAll, getNewsById, type NewsDisplayItem } from "@/lib/news-api";
+import { loadNews } from "@/lib/news-list";
 import {
   emptyReactionCounts,
   type NewsReactionCounts,
   type NewsReactionKind,
 } from "@/lib/news-reactions";
 import type { NewsDateFilter } from "@/constants/news-filters";
+import { useNewsList } from "@/hooks/use-news-list";
+import { useAuthStore } from "@/stores/useAuthStore";
+
+/** Одна новость демо-режима — по id из демо-ленты. */
+function demoNewsItem(id: number): Awaited<ReturnType<typeof getNewsById>> {
+  const item = getDemoNewsItems().find((news) => news.id === String(id));
+  return item ? { ok: true, data: item } : { ok: false, error: "Новость не найдена" };
+}
 
 export function useClientNewsPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [filterDate, setFilterDate] = useState<NewsDateFilter>("all");
-  const [newsList, setNewsList] = useState<NewsDisplayItem[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    getNewsAll().then((res) => {
-      if (cancelled) return;
-      if (res.ok) setNewsList(res.data);
-      else setNewsList(getFallbackNewsItems());
-      setLoading(false);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const { items: newsList, setItems: setNewsList, state: listState, reload } = useNewsList(getNewsAll);
 
   const todayKey = getTodayAppDateISO();
 
@@ -64,7 +58,7 @@ export function useClientNewsPage() {
         list.map((item) => (item.id === newsId ? { ...item, ...patch } : item)),
       );
     },
-    [],
+    [setNewsList],
   );
 
   return {
@@ -73,7 +67,8 @@ export function useClientNewsPage() {
     filterDate,
     setFilterDate,
     filteredItems,
-    loading,
+    listState,
+    reload,
     patchNewsEngagement,
   };
 }
@@ -81,6 +76,7 @@ export function useClientNewsPage() {
 export type UseClientNewsPageResult = ReturnType<typeof useClientNewsPage>;
 
 export function useClientNewsDetailPage(newsId: string | undefined) {
+  const isGuest = useAuthStore((s) => s.isGuest);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [item, setItem] = useState<NewsDisplayItem | null>(null);
@@ -95,7 +91,10 @@ export function useClientNewsDetailPage(newsId: string | undefined) {
     }
     setLoading(true);
     setError(null);
-    const result = await getNewsById(numericId);
+    const result = await loadNews(isGuest, {
+      demo: () => demoNewsItem(numericId),
+      load: () => getNewsById(numericId),
+    });
     if (!result.ok) {
       setError(result.error);
       setItem(null);
@@ -106,7 +105,7 @@ export function useClientNewsDetailPage(newsId: string | undefined) {
       });
     }
     setLoading(false);
-  }, [newsId]);
+  }, [newsId, isGuest]);
 
   useEffect(() => {
     void load();

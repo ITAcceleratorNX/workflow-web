@@ -1,14 +1,7 @@
-/**
- * Публичная страница подтверждения брони в браузере (сканирование QR без приложения).
- * URL вида: `{origin}/confirm?id={bookingId}`.
- */
-export function getBookingConfirmationWebUrl(bookingId: number): string {
-  const explicit =
-    typeof process !== "undefined" && process.env.NEXT_PUBLIC_APP_URL
-      ? String(process.env.NEXT_PUBLIC_APP_URL).replace(/\/$/, "")
-      : "";
-  const base =
-    explicit ||
-    (typeof window !== "undefined" ? window.location.origin.replace(/\/$/, "") : "");
-  return `${base}/confirm?id=${bookingId}`;
+import { bookingConfirmationUrl } from "@/lib/booking-qr";
+
+/** Публичная страница подтверждения брони: её открывает камера телефона или гость по ссылке, без приложения и входа. */
+export function getBookingConfirmationWebUrl(booking: { id: number; token: string }): string {
+  const origin = process.env.NEXT_PUBLIC_APP_URL || (typeof window !== "undefined" ? window.location.origin : "");
+  return bookingConfirmationUrl(origin, booking);
 }

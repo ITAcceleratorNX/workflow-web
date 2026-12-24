@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { isAxiosError } from "axios";
 import { todayTaskDateKey } from "@/lib/dateTimeUtils";
+import { routeId } from "@/lib/route-id";
 import {
   containsDay,
   departmentKey,
@@ -40,10 +41,6 @@ type StatsState =
   | { key: string; status: "ready"; stats: TaskStats; members: TeamMemberStats[] | null }
   | { key: string; status: "error"; reason: "forbidden" | "failed" };
 
-function employeeIdParam(value: string | null): number | null {
-  return value && /^[1-9]\d{0,9}$/.test(value) ? Number(value) : null;
-}
-
 /**
  * «Статистика задач»: own statistics («Моя»), or, for the head of a company or a department,
  * the whole team or an employee («Сотрудники»). The tab and the choice live in the URL
@@ -66,7 +63,7 @@ export function useTaskStatsPage({ teamByDefault = false }: { teamByDefault?: bo
   const requestedTab: StatsTab = searchParams.get("view") === "employees" ? "employees" : "my";
   const tab: StatsTab = requestedTab === "employees" && canViewEmployees ? "employees" : "my";
   const employeeParam = searchParams.get("employee");
-  const requestedEmployeeId = employeeIdParam(employeeParam);
+  const requestedEmployeeId = routeId(employeeParam);
   const team = tab === "employees" && (employeeParam === TEAM_PARAM || (employeeParam == null && teamByDefault));
 
   const employees = useMemo(

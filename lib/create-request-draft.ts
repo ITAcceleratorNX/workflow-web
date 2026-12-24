@@ -40,12 +40,20 @@ const draftSchema = z.object({
 
 export type CreateRequestDraft = z.infer<typeof draftSchema>;
 type DraftStorage = Pick<Storage, "getItem" | "setItem" | "removeItem" | "key" | "length">;
-type DraftAuth = { token: string | null; user: { id: number } | null; role: string | null; isGuest: boolean };
+type DraftAuth = {
+  token: string | null;
+  user: { id: number } | null;
+  role: string | null;
+  isGuest: boolean;
+  /** Офисы и категории черновика принадлежат организации: в другой он не нужен, а по возвращении найдётся. */
+  workspace: { organizationId: number } | null;
+};
 const memoryDrafts = new Map<string, CreateRequestDraft>();
 
 export function createRequestDraftScope(auth: DraftAuth): string | null {
   if (!auth.token || !auth.user || !auth.role) return null;
-  return `${auth.isGuest ? "guest" : "user"}:${auth.user.id}:${auth.role}`;
+  const organization = auth.workspace ? `:${auth.workspace.organizationId}` : "";
+  return `${auth.isGuest ? "guest" : "user"}:${auth.user.id}:${auth.role}${organization}`;
 }
 
 function sessionStorage(): DraftStorage | null {
