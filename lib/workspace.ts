@@ -56,6 +56,7 @@ const LISTED_AT: Readonly<Record<string, string>> = {
   '/chat-bot/chat': '/chat-bot',
   '/client/surveys': '/client/news',
   '/client/teams': '/client/tasks',
+  '/i': '/',
   '/r': '/',
 };
 

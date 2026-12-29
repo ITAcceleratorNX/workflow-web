@@ -6,7 +6,6 @@ import { ManagementModalShell } from "@/components/layout/management-modal-shell
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { COMPANY_OTHER_VALUE } from "@/constants/registration";
 import { getOfficeCompanies } from "@/lib/companies-api";
 import type { Company } from "@/lib/companies-api";
 import type { Office } from "@/lib/service-categories-api";
@@ -14,6 +13,9 @@ import {
   updateRegistrationRequest,
   type RegistrationRequestItem,
 } from "@/lib/registration-requests-api";
+
+/** Компании нет в списке: её название написал сам клиент. */
+const COMPANY_OTHER_VALUE = "__other__";
 
 const NONE_VALUE = "__none__";
 

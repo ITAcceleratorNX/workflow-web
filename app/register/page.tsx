@@ -1,7 +1,5 @@
-"use client";
+import { PhoneStep } from "@/components/registration/phone-step";
 
-import { RegisterForm } from "@/components/auth/register-form";
-
-export default function RegisterPage() {
-  return <RegisterForm />;
+export default function Page() {
+  return <PhoneStep />;
 }

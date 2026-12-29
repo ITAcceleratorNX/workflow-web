@@ -1,6 +1,10 @@
 import { z } from 'zod';
 import { PHONE_REGEX } from '@/lib/phone-utils';
 
+export function getZodErrorMessage(error: z.ZodError): string {
+  return error.errors[0]?.message ?? 'Проверьте данные формы';
+}
+
 export const resetPasswordPhoneSchema = z.object({
   phone: z
     .string()

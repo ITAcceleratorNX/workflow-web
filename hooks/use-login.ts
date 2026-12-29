@@ -12,6 +12,7 @@ import {
 import { useIsDesktop } from '@/hooks/use-media-query';
 import { useAuthStore } from '@/stores/useAuthStore';
 import { useCategoryStore } from '@/stores/useCategoryStore';
+import { useRegistrationStore } from '@/stores/registration-store';
 import { useStatsStore } from '@/stores/statsStore';
 
 export interface UseLoginResult {
@@ -26,7 +27,8 @@ export interface UseLoginResult {
   handlePasswordChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   toggleShowPassword: () => void;
   handleLogin: () => Promise<void>;
-  handleRegister: () => void;
+  /** Ссылка «Зарегистрироваться» начинает регистрацию заново. */
+  startRegistration: () => void;
   handleGuestLogin: () => void;
 }
 
@@ -100,6 +102,7 @@ export function useLogin(): UseLoginResult {
       const userRole = data.role || 'client';
 
       useAuthStore.getState().setAuth(data.token, userRole, userData, data.refresh_token ?? null);
+      useRegistrationStore.getState().finish();
       // Вошли по временному паролю: дальше ведёт TemporaryPasswordGate, данные кабинета до смены закрыты.
       if (userData.must_change_password) return;
 
@@ -133,10 +136,6 @@ export function useLogin(): UseLoginResult {
     }
   }, [phone, password, validate, router, isDesktop]);
 
-  const handleRegister = useCallback(() => {
-    router.push('/register');
-  }, [router]);
-
   const handleGuestLogin = useCallback(() => {
     setGuestAuth();
     router.push('/client');
@@ -154,7 +153,7 @@ export function useLogin(): UseLoginResult {
     handlePasswordChange,
     toggleShowPassword: () => setShowPassword((prev) => !prev),
     handleLogin,
-    handleRegister,
+    startRegistration: useRegistrationStore.getState().start,
     handleGuestLogin,
   };
 }

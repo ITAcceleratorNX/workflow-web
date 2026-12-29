@@ -6,19 +6,19 @@ import { AccessSuspendedError, resetPassword } from '@/lib/auth';
 import { formatPhone, PHONE_REGEX } from '@/lib/phone-utils';
 import {
   getZodErrorMessage,
-  registerOtpSchema,
-} from '@/lib/registration-schema';
-import {
   resetPasswordNewPasswordSchema,
+  resetPasswordOtpSchema,
   resetPasswordPhoneSchema,
 } from '@/lib/password-schema';
 import { sendVerificationCode, verifyCode } from '@/lib/mobizon';
 import { useAuthStore } from '@/stores/useAuthStore';
+import { useRegistrationStore } from '@/stores/registration-store';
 
 export function useResetPassword() {
   const router = useRouter();
   const [step, setStep] = useState(1);
-  const [phone, setPhone] = useState('');
+  // Регистрация остановилась на занятом номере — второй раз его не вводят.
+  const [phone, setPhone] = useState(() => useRegistrationStore.getState().phone);
   const [verificationCode, setVerificationCode] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -53,7 +53,7 @@ export function useResetPassword() {
     setError('');
 
     try {
-      const result = await sendVerificationCode(phone, 'password_reset');
+      const result = await sendVerificationCode(phone);
       if (result.success) {
         setCountdown(60);
         return true;
@@ -74,7 +74,7 @@ export function useResetPassword() {
   }, [sendCode]);
 
   const handleVerifyCode = useCallback(async () => {
-    const parsed = registerOtpSchema.safeParse({ verificationCode });
+    const parsed = resetPasswordOtpSchema.safeParse({ verificationCode });
     if (!parsed.success) {
       setError(getZodErrorMessage(parsed.error));
       return;
@@ -82,7 +82,7 @@ export function useResetPassword() {
 
     setError('');
     try {
-      const result = await verifyCode(phone, verificationCode, 'password_reset');
+      const result = await verifyCode(phone, verificationCode);
       if (result.success) {
         setStep(3);
       } else {

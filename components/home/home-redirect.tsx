@@ -3,7 +3,10 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/stores/useAuthStore";
+import { useRegistrationStore } from "@/stores/registration-store";
 import { useIsDesktop } from "@/hooks/use-media-query";
+import { hasOpenRequest } from "@/lib/client-registration/progress";
+import { REGISTRATION_STORAGE_KEY } from "@/lib/client-registration/saved-progress";
 import {
   getRequestRedirectUrl,
   parseRequestDeepLinkUrl,
@@ -14,8 +17,8 @@ import {
 export const HOME_REDIRECT_ATTR = "data-home-redirect";
 
 /**
- * Скрипт до гидрации: вошедший пользователь, ссылка на заявку или нативное приложение
- * уйдут с главной сразу, поэтому описание сервиса им не показываем.
+ * Скрипт до гидрации: вошедший пользователь, ссылка на заявку, запрос на регистрацию без ответа и нативное
+ * приложение уйдут с главной сразу, поэтому описание сервиса им не показываем.
  */
 export const HOME_REDIRECT_INIT_SCRIPT = `
 (function() {
@@ -26,6 +29,8 @@ export const HOME_REDIRECT_INIT_SCRIPT = `
       var parsed = JSON.parse(raw);
       if (parsed && parsed.state && parsed.state.role) go = true;
     }
+    var registration = JSON.parse(localStorage.getItem('${REGISTRATION_STORAGE_KEY}'));
+    if (registration && registration.request && !registration.request.seen) go = true;
     if (go) document.documentElement.setAttribute('${HOME_REDIRECT_ATTR}', '');
   } catch (e) {}
 })();
@@ -36,12 +41,14 @@ function isNativeShell(): boolean {
 }
 
 /**
- * Вошедших ведёт в их раздел, гостя со ссылкой на заявку и нативное приложение — на вход.
+ * Вошедших ведёт в их раздел, ждущего решения о регистрации — к его запросу, гостя со ссылкой на заявку
+ * и нативное приложение — на вход.
  * Остальные гости остаются на главной с описанием сервиса (её индексирует поиск).
  */
 export function HomeRedirect() {
   const router = useRouter();
   const role = useAuthStore((s) => s.role);
+  const awaitsRegistration = useRegistrationStore(hasOpenRequest);
   const isDesktop = useIsDesktop();
 
   useEffect(() => {
@@ -58,12 +65,16 @@ export function HomeRedirect() {
       router.replace(url);
       return;
     }
+    if (awaitsRegistration) {
+      router.replace("/register/status");
+      return;
+    }
     if (requestId || isNativeShell()) {
       router.replace("/login");
       return;
     }
     document.documentElement.removeAttribute(HOME_REDIRECT_ATTR);
-  }, [router, role, isDesktop]);
+  }, [router, role, awaitsRegistration, isDesktop]);
 
   return null;
 }
