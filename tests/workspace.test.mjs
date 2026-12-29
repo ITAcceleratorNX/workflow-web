@@ -22,7 +22,7 @@ test('names the organization the manager works with, and its panel only while it
 
 test('every request goes through the shared client, so none can miss the chosen organization', () => {
   /** Мимо lib/api.ts: до входа и продление сессии. Токен устройства принадлежит человеку, а не организации. */
-  const direct = new Set(['lib/api.ts', 'lib/auth.ts', 'lib/fcm.ts', 'lib/mobizon.ts', 'lib/session-core.ts', 'lib/session.ts']);
+  const direct = new Set(['lib/api.ts', 'lib/auth.ts', 'lib/fcm.ts', 'lib/mobizon.ts', 'lib/public-transport.ts', 'lib/session-core.ts', 'lib/session.ts']);
   const sources = sourcesOf('app', 'components', 'hooks', 'lib', 'stores');
   assert.ok(sources.length > 300, String(sources.length));
 
@@ -77,9 +77,9 @@ test('opens the section from its first page: a record and filters belong to the 
 });
 
 test('the browser keeps the sign-in and personal trackers, but no lists of an organization', () => {
-  const kept = sourcesOf('app', 'components', 'hooks', 'lib', 'stores').filter((path) => /from ["']zustand\/middleware["']/.test(read(path)));
+  const kept = sourcesOf('app', 'components', 'hooks', 'lib', 'stores').filter((path) => /import \{[^}]*\bpersist\b[^}]*\} from ["']zustand\/middleware["']/.test(read(path)));
   assert.deepEqual(kept.sort(), [
-    'stores/color-scheme-store.ts', 'stores/mood-store.ts', 'stores/sleep-store.ts', 'stores/useAuthStore.tsx',
+    'stores/color-scheme-store.ts', 'stores/mood-store.ts', 'stores/registration-store.ts', 'stores/sleep-store.ts', 'stores/useAuthStore.tsx',
     'stores/useGuestDemoStore.ts', 'stores/usePedometerStore.ts', 'stores/water-store.ts',
   ]);
 });

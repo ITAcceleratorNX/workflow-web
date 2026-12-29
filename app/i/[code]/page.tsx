@@ -4,7 +4,7 @@ import { InvitationPage } from "@/components/invitation/invitation-page";
 
 export const metadata: Metadata = {
   title: "Приглашение в БЦ",
-  description: "Установите Workflow и зарегистрируйтесь в своём бизнес-центре.",
+  description: "Регистрация в вашем бизнес-центре: в приложении Workflow или на сайте.",
   robots: { index: false, follow: false },
 };
 

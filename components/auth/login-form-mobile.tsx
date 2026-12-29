@@ -1,8 +1,13 @@
 "use client";
 
+import { useId } from "react";
 import Link from "next/link";
+
+import { AuthButton } from "@/components/auth/auth-button";
+import { AuthField } from "@/components/auth/auth-field";
+import { AuthPrompt } from "@/components/auth/auth-prompt";
+import { AuthProblem } from "@/components/auth/auth-screen";
 import type { UseLoginResult } from "@/hooks/use-login";
-import { AuthTextField } from "@/components/auth/auth-text-field";
 
 type LoginFormMobileProps = Pick<
   UseLoginResult,
@@ -15,11 +20,13 @@ type LoginFormMobileProps = Pick<
   | "handlePhoneChange"
   | "handlePasswordChange"
   | "handleLogin"
-  | "handleRegister"
+  | "startRegistration"
   | "handleGuestLogin"
 >;
 
-/** Mobile login — parity с workflow-mobile/app/login/index.tsx */
+const QUIET = "flex min-h-10 w-full items-center justify-center text-sm leading-[21px] text-ui-auth-placeholder active:opacity-60";
+
+/** Вход с телефона — тот же экран, что app/login/index.tsx в workflow-mobile. */
 export function LoginFormMobile({
   phone,
   password,
@@ -30,104 +37,80 @@ export function LoginFormMobile({
   handlePhoneChange,
   handlePasswordChange,
   handleLogin,
-  handleRegister,
+  startRegistration,
   handleGuestLogin,
 }: LoginFormMobileProps) {
+  const id = useId();
+  const phoneProblem = phoneError ? `${id}-phone` : undefined;
+  const passwordProblem = passwordError ? `${id}-password` : undefined;
+
   return (
-    <div className="min-h-screen flex flex-col bg-background safe-area-top safe-area-bottom">
-      <div className="flex flex-1 flex-col justify-center px-5 py-8">
-        <header className="mb-12 flex flex-col gap-3">
-          <h1 id="login-mobile-heading" className="text-[28px] font-semibold leading-10 text-foreground">Вход</h1>
-          <p className="text-lg leading-[26px] text-muted-foreground">
-            Войдите в свою учетную запись
-          </p>
-        </header>
-
-        <form
-          aria-labelledby="login-mobile-heading"
-          aria-busy={loading}
-          noValidate
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (!loading) void handleLogin();
-          }}
-          className="flex flex-col gap-6"
-        >
-          <AuthTextField
-            id="login-mobile-phone"
-            name="phone"
-            autoComplete="username"
-            label="Номер телефона"
-            type="tel"
-            placeholder="+7 XXX XXX XX XX"
-            value={phone}
-            onChange={handlePhoneChange}
-            maxLength={19}
-            error={phoneError}
-            inputMode="tel"
-          />
-
-          <div className="flex flex-col gap-2">
-            <div className="flex items-center justify-between">
-              <label htmlFor="login-mobile-password" className="text-base font-medium leading-6 text-foreground">
-                Пароль
-              </label>
-              <Link
-                href="/reset-password"
-                className="rounded-sm py-2 text-xs font-medium leading-6 text-[#B8400E] dark:text-[#F59A71] focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
-              >
-                Забыли пароль?
-              </Link>
-            </div>
-            <AuthTextField
-              id="login-mobile-password"
-              name="password"
-              autoComplete="current-password"
-              type="password"
-              placeholder="••••••••"
-              value={password}
-              onChange={handlePasswordChange}
-              error={passwordError}
-              hideLabel
-            />
-          </div>
-
-          {formError ? (
-            <p role="alert" className="text-center text-sm text-red-700 dark:text-red-400">{formError}</p>
-          ) : null}
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="flex min-h-12 w-full items-center justify-center rounded-lg bg-[hsl(var(--action-background))] px-4 py-3 text-base font-medium text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-50"
-          >
-            {loading ? "Вход..." : "Войти"}
-          </button>
-
-          <button
-            type="button"
-            onClick={handleRegister}
-            className="flex min-h-12 w-full items-center justify-center rounded-lg bg-sky-100 px-4 py-3 text-base font-normal text-sky-800 dark:bg-sky-950 dark:text-sky-300 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            Запросить регистрацию
-          </button>
-
-          <button
-            type="button"
-            onClick={handleGuestLogin}
-            className="flex min-h-12 w-full items-center justify-center rounded-lg border border-input bg-transparent px-4 py-3 text-base font-normal text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          >
-            Открыть демо-режим
-          </button>
-
-          <Link
-            href="/privacy"
-            className="rounded-sm py-2 text-center text-base text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
-          >
-            Политика конфиденциальности
-          </Link>
-        </form>
+    // В макете заголовок стоит на шестой части экрана: на низком он поднимается вместе с формой.
+    <main className="auth-theme flex min-h-dvh flex-col bg-ui-auth-canvas px-5 pb-[calc(env(safe-area-inset-bottom)+8px)] pt-[calc(env(safe-area-inset-top)+17dvh)] text-ui-auth-fg">
+      <h1 id={`${id}-title`} className="text-[28px] font-semibold leading-[37px]">
+        Вход в Workflow
+      </h1>
+      <form
+        aria-labelledby={`${id}-title`}
+        noValidate
+        onSubmit={(event) => {
+          event.preventDefault();
+          void handleLogin();
+        }}
+      >
+        <AuthField
+          label="Номер телефона"
+          placeholder="+7 XXX XXX XX XX"
+          value={phone}
+          onChange={handlePhoneChange}
+          invalid={!!phoneError}
+          problemId={phoneProblem}
+          type="tel"
+          name="phone"
+          autoComplete="username"
+          className="mt-[38px]"
+        />
+        {phoneError ? (
+          <AuthProblem id={phoneProblem} className="mt-2">
+            {phoneError}
+          </AuthProblem>
+        ) : null}
+        <AuthField
+          label="Пароль"
+          placeholder="• • • • • • • •"
+          value={password}
+          onChange={handlePasswordChange}
+          invalid={!!passwordError}
+          problemId={passwordProblem}
+          type="password"
+          name="password"
+          autoComplete="current-password"
+          labelAction={
+            <Link href="/reset-password" className="-my-3 rounded-lg py-3 text-sm font-medium leading-[18px] text-ui-auth-link active:opacity-60">
+              Забыли пароль?
+            </Link>
+          }
+          className="mt-7"
+        />
+        {passwordError ? (
+          <AuthProblem id={passwordProblem} className="mt-2">
+            {passwordError}
+          </AuthProblem>
+        ) : null}
+        {formError ? <AuthProblem>{formError}</AuthProblem> : null}
+        <AuthButton type="submit" busy={loading} className="mt-6 rounded-lg text-base">
+          {loading ? "Вход…" : "Войти"}
+        </AuthButton>
+      </form>
+      <AuthPrompt question="Нет аккаунта?" action="Зарегистрироваться" href="/register" onClick={startRegistration} className="mt-[17px]" />
+      <div className="mt-auto pt-6">
+        <button type="button" onClick={handleGuestLogin} className={QUIET}>
+          Открыть демо-режим
+        </button>
+        <Link href="/privacy" className={QUIET}>
+          Политика конфиденциальности
+        </Link>
       </div>
-    </div>
+    </main>
   );
 }

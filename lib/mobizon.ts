@@ -130,19 +130,9 @@ export function generateVerificationCode(length: number = 6): string {
   return code;
 }
 
-export interface SendVerificationCodeResult {
-  success: boolean;
-  message?: string;
-  /**
-   * 409: номер нельзя зарегистрировать — уже есть пользователь с ним или запрос, ожидающий
-   * решения. Дело не в доставке SMS, поэтому «Отправить запрос без SMS» не поможет.
-   */
-  phoneConflict?: boolean;
-}
-
-// Функция для отправки кода верификации (для использования на клиенте)
+// Код для сброса пароля. У регистрации свои запросы — lib/client-registration-api.ts
 // Код теперь генерируется на сервере и сохраняется в БД
-export async function sendVerificationCode(phone: string, purpose: 'registration' | 'password_reset' = 'registration'): Promise<SendVerificationCodeResult> {
+export async function sendVerificationCode(phone: string): Promise<{ success: boolean; message?: string }> {
   try {
     // Отправляем запрос на бэкенд, который сгенерирует код, сохранит в БД и отправит SMS
     const response = await fetch(`${API_BASE_URL}/auth/send-verification-code`, {
@@ -150,7 +140,7 @@ export async function sendVerificationCode(phone: string, purpose: 'registration
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ phone, purpose }),
+      body: JSON.stringify({ phone, purpose: 'password_reset' }),
     });
 
     const data = await response.json();
@@ -163,7 +153,6 @@ export async function sendVerificationCode(phone: string, purpose: 'registration
       return {
         success: false,
         message: errorMessage,
-        phoneConflict: response.status === 409,
       };
     }
   } catch (error: any) {
@@ -176,14 +165,14 @@ export async function sendVerificationCode(phone: string, purpose: 'registration
 }
 
 // Функция для проверки кода верификации
-export async function verifyCode(phone: string, code: string, purpose: 'registration' | 'password_reset' = 'registration'): Promise<{ success: boolean; message?: string }> {
+export async function verifyCode(phone: string, code: string): Promise<{ success: boolean; message?: string }> {
   try {
     const response = await fetch(`${API_BASE_URL}/auth/verify-code`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
       },
-      body: JSON.stringify({ phone, code, purpose }),
+      body: JSON.stringify({ phone, code, purpose: 'password_reset' }),
     });
 
     const data = await response.json();

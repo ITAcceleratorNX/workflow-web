@@ -3,7 +3,7 @@
 import { useCallback, useRef, useState, type FormEvent } from 'react';
 import { resetPasswordNewPasswordSchema } from '@/lib/password-schema';
 import { changePassword } from '@/lib/profile-api';
-import { getZodErrorMessage } from '@/lib/registration-schema';
+import { getZodErrorMessage } from '@/lib/password-schema';
 import { signOut } from '@/lib/session';
 import { useAuthStore } from '@/stores/useAuthStore';
 

@@ -3,8 +3,7 @@
 import { useCallback, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { changePassword } from '@/lib/profile-api';
-import { getZodErrorMessage } from '@/lib/registration-schema';
-import { changePasswordSchema } from '@/lib/password-schema';
+import { changePasswordSchema, getZodErrorMessage } from '@/lib/password-schema';
 
 export function useChangePassword(options?: { onSuccess?: () => void }) {
   const router = useRouter();

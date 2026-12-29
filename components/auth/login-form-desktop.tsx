@@ -17,7 +17,7 @@ type LoginFormDesktopProps = Pick<
   | "handlePasswordChange"
   | "toggleShowPassword"
   | "handleLogin"
-  | "handleRegister"
+  | "startRegistration"
   | "handleGuestLogin"
 >;
 
@@ -34,7 +34,7 @@ export function LoginFormDesktop({
   handlePasswordChange,
   toggleShowPassword,
   handleLogin,
-  handleRegister,
+  startRegistration,
   handleGuestLogin,
 }: LoginFormDesktopProps) {
   return (
@@ -233,9 +233,9 @@ export function LoginFormDesktop({
                 </span>
               </button>
 
-              <button
-                type="button"
-                onClick={handleRegister}
+              <Link
+                href="/register"
+                onClick={startRegistration}
                 className="w-full flex justify-center items-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 style={{
                   minHeight: "48px",
@@ -258,7 +258,7 @@ export function LoginFormDesktop({
                 >
                   Запросить регистрацию
                 </span>
-              </button>
+              </Link>
 
               <button
                 type="button"

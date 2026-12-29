@@ -104,13 +104,6 @@ export const updateServiceCategory = (id: number, data: { name: string }) =>
 export const deleteServiceCategory = (id: number) =>
     api.delete(`/service-categories/${id}`);
 
-/** Публичный список категорий для регистрации (office_id обязателен на бэкенде). */
-export const getServiceCategoriesPublic = async (officeId: number) => {
-    const response = await api.get(`/service-categories/public?office_id=${officeId}`);
-    const data = response.data;
-    return Array.isArray(data) ? data : [data];
-};
-
 // Получить исполнителей по категории
 export const getExecutorsByCategory = (categoryId: number) =>
     api.get(`/service-categories/${categoryId}/executors`);
