@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import { ArrowRight, CheckCircle2, Download, Smartphone } from "lucide-react";
 import {
   APP_STORE_URL,
   detectMobilePlatform,
   GOOGLE_PLAY_URL,
+  storeUrl,
   type MobilePlatform,
 } from "@/lib/app-download";
 
@@ -69,11 +70,7 @@ export function AppDownloadRedirect() {
   const [platform, setPlatform] = useState<MobilePlatform>("other");
   const [redirecting, setRedirecting] = useState(false);
 
-  const destination = useMemo(() => {
-    if (platform === "ios") return APP_STORE_URL;
-    if (platform === "android") return GOOGLE_PLAY_URL;
-    return "";
-  }, [platform]);
+  const destination = storeUrl(platform);
 
   useEffect(() => {
     const detected = detectMobilePlatform(
@@ -83,7 +80,7 @@ export function AppDownloadRedirect() {
     );
     setPlatform(detected);
 
-    const url = detected === "ios" ? APP_STORE_URL : detected === "android" ? GOOGLE_PLAY_URL : "";
+    const url = storeUrl(detected);
     if (!url) return;
 
     setRedirecting(true);

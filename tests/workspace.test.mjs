@@ -62,6 +62,7 @@ test('opens the section from its first page: a record and filters belong to the 
     '/admin-worker/management/news/surveys/4/edit': '/admin-worker/management/news',
     '/client/teams/4': '/client/tasks',
     '/booking/12': '/',
+    '/i/7': '/',
     '/manager': '/manager',
     '/notifications/': '/notifications',
     '/': '/',

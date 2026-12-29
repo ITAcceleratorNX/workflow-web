@@ -35,6 +35,7 @@ export const PRIVATE_PATH_PREFIXES = [
   "/dev",
   "/executor",
   "/header",
+  "/i/",
   "/manager",
   "/map",
   "/meeting-rooms",

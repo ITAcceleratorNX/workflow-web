@@ -19,3 +19,8 @@ export const APP_STORE_URL =
 export const GOOGLE_PLAY_URL =
   process.env.NEXT_PUBLIC_GOOGLE_PLAY_URL?.trim() ||
   "https://play.google.com/store/apps/details?id=com.workflow.kz&pli=1";
+
+/** Магазин для устройства; пусто — устройство не телефон и не планшет. */
+export function storeUrl(platform: MobilePlatform): string {
+  return { ios: APP_STORE_URL, android: GOOGLE_PLAY_URL, other: "" }[platform];
+}
